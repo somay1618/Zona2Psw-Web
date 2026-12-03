@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Laporan & Analitik — NexusAdmin Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="analytics" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased">
+  <div id="app-sidebar"></div>
+  <div id="main-wrapper" class="min-h-screen flex flex-col">
+    <div id="app-topbar"></div>
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Laporan & Analitik Mendalam</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Visualisasi pertumbuhan pelanggan, performa departemen, dan metrik retensi.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+      <h3 class="font-semibold text-slate-900 dark:text-white mb-1">Pertumbuhan Akuisisi Pelanggan (Bar Chart)</h3>
+      <p class="text-xs text-slate-500 mb-4">Jumlah pelanggan baru per kuartal tahun 2026</p>
+      <div class="h-72">
+        <canvas id="barAnalyticsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800">
+      <h3 class="font-semibold text-slate-900 dark:text-white mb-1">Skor KPI Lintas Divisi (Radar Chart)</h3>
+      <p class="text-xs text-slate-500 mb-4">Evaluasi kecepatan respon, kualitas, dan efisiensi anggaran</p>
+      <div class="h-72">
+        <canvas id="radarAnalyticsChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+    </main>
+    <footer class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>&copy; 2026 NexusAdmin Pro Enterprise UI. Siap integrasi REST API & Backend.</span>
+      <span>Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">Ctrl + K</kbd> untuk navigasi cepat</span>
+    </footer>
+  </div>
+  <script src="assets/js/app.js"></script>
+  
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let barChart, radarChart;
+    function renderAnalytics() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#64748b';
+      const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(148, 163, 184, 0.2)';
+
+      if (barChart) barChart.destroy();
+      barChart = new Chart(document.getElementById('barAnalyticsChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Q1 2026', 'Q2 2026', 'Q3 2026', 'Q4 2026'],
+          datasets: [
+            { label: 'B2C Retail', data: [4200, 5100, 6400, 7800], backgroundColor: '#4f46e5', borderRadius: 6 },
+            { label: 'B2B Corporate', data: [1800, 2400, 3100, 4200], backgroundColor: '#10b981', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor } } },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      if (radarChart) radarChart.destroy();
+      radarChart = new Chart(document.getElementById('radarAnalyticsChart'), {
+        type: 'radar',
+        data: {
+          labels: ['Kecepatan SLA', 'Kepuasan Klien', 'Efisiensi Biaya', 'Uptime Sistem', 'Inovasi Fitur'],
+          datasets: [
+            {
+              label: 'Target KPI',
+              data: [85, 85, 80, 95, 80],
+              borderColor: '#94a3b8',
+              backgroundColor: 'rgba(148, 163, 184, 0.15)'
+            },
+            {
+              label: 'Realisasi Aktual',
+              data: [92, 90, 88, 99, 86],
+              borderColor: '#4f46e5',
+              backgroundColor: 'rgba(79, 70, 229, 0.25)'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { labels: { color: textColor } } },
+          scales: {
+            r: {
+              angleLines: { color: gridColor },
+              grid: { color: gridColor },
+              pointLabels: { color: textColor },
+              ticks: { display: false }
+            }
+          }
+        }
+      });
+    }
+    document.addEventListener('DOMContentLoaded', renderAnalytics);
+    window.addEventListener('nexus:themeChanged', renderAnalytics);
+  </script>
+
+</body>
+</html>

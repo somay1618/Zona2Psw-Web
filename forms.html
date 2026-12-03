@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UI Kit & Form Wizard — NexusAdmin Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="forms" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased">
+  <div id="app-sidebar"></div>
+  <div id="main-wrapper" class="min-h-screen flex flex-col">
+    <div id="app-topbar"></div>
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      
+  <div>
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">UI Kit & Komponen Form Lengkap</h1>
+    <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Multi-step wizard, drag-and-drop upload, validasi password, dan kontrol interaktif siap pakai.</p>
+  </div>
+
+  <!-- Multi-Step Wizard -->
+  <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-6">
+    <div class="flex items-center justify-between border-b border-slate-200 dark:border-slate-800 pb-4">
+      <div>
+        <h3 class="font-semibold text-slate-900 dark:text-white">Multi-Step Onboarding / Registrasi Klien</h3>
+        <p class="text-xs text-slate-500">Contoh form bertahap dengan indikator progres</p>
+      </div>
+      <span id="wizard-step-label" class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300">Langkah 1 dari 3</span>
+    </div>
+
+    <!-- Step 1 -->
+    <div id="wizard-step-1" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Nama Perusahaan / Instansi</label>
+        <input type="text" placeholder="PT Digital Inovasi" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Email Korporat</label>
+        <input type="email" placeholder="admin@perusahaan.co.id" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div id="wizard-step-2" class="hidden grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Paket Langganan</label>
+        <select class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+          <option>Starter Plan (Rp 499.000/bln)</option>
+          <option selected>Business Pro (Rp 1.499.000/bln)</option>
+          <option>Enterprise Dedicated (Custom)</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Region Server Utama</label>
+        <select class="w-full px-3.5 py-2.5 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+          <option>ap-southeast-3 (Jakarta, Indonesia)</option>
+          <option>ap-southeast-1 (Singapore)</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div id="wizard-step-3" class="hidden p-4 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-sm text-emerald-800 dark:text-emerald-200">
+      <p class="font-semibold">Konfigurasi Siap Diterapkan!</p>
+      <p class="text-xs mt-1">Klik tombol "Selesaikan Pendaftaran" di bawah untuk menyimpan seluruh parameter ke database.</p>
+    </div>
+
+    <div class="flex items-center justify-between pt-2">
+      <button id="wizard-prev" onclick="changeWizardStep(-1)" disabled class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 disabled:opacity-40">Sebelumnya</button>
+      <button id="wizard-next" onclick="changeWizardStep(1)" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Lanjut &rarr;</button>
+    </div>
+  </div>
+
+  <!-- Drag & Drop Upload + Interactive Switches -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Dropzone -->
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Upload Berkas & Lampiran (Drag & Drop)</h3>
+      <label for="file-drop-input" class="flex flex-col items-center justify-center p-8 border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-50/60 dark:bg-slate-800/40 transition-colors text-center">
+        <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-500 mb-2"></i>
+        <span class="text-sm font-medium text-slate-700 dark:text-slate-200">Klik untuk memilih file atau seret ke area ini</span>
+        <span class="text-xs text-slate-400 mt-1">Mendukung PDF, XLSX, CSV, PNG, JPG (Maks. 25MB)</span>
+        <input id="file-drop-input" type="file" multiple class="hidden" onchange="handleFileSelect(this.files)">
+      </label>
+      <div id="file-list-preview" class="space-y-2 text-xs"></div>
+    </div>
+
+    <!-- Validation & Toast Triggers -->
+    <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+      <h3 class="font-semibold text-slate-900 dark:text-white">Validasi Keamanan & Notifikasi Toast</h3>
+      <div>
+        <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Uji Kekuatan Password Baru</label>
+        <input type="password" oninput="checkPasswordStrength(this.value)" placeholder="Ketik minimal 8 karakter + angka..." class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none">
+        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-full mt-2 overflow-hidden">
+          <div id="pwd-strength-bar" class="h-full bg-rose-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <p id="pwd-strength-text" class="text-xs text-slate-400 mt-1">Kekuatan password: Belum diisi</p>
+      </div>
+      <div class="pt-2">
+        <p class="text-xs font-semibold uppercase text-slate-500 mb-2">Simulasi Alert & Toast System:</p>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="NexusApp.toast('Operasi berhasil disimpan ke server!', 'success')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-emerald-600 text-white">Toast Sukses</button>
+          <button onclick="NexusApp.toast('Peringatan: Kuota API tersisa 10%', 'warning')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-amber-500 text-white">Toast Peringatan</button>
+          <button onclick="NexusApp.toast('Gagal terhubung ke gateway pembayaran!', 'error')" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-rose-600 text-white">Toast Error</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+    </main>
+    <footer class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>&copy; 2026 NexusAdmin Pro Enterprise UI. Siap integrasi REST API & Backend.</span>
+      <span>Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">Ctrl + K</kbd> untuk navigasi cepat</span>
+    </footer>
+  </div>
+  <script src="assets/js/app.js"></script>
+  
+  <script>
+    let currentWizardStep = 1;
+    function changeWizardStep(delta) {
+      if (currentWizardStep === 3 && delta === 1) {
+        NexusApp.toast('Pendaftaran klien berhasil diselesaikan!', 'success');
+        currentWizardStep = 1;
+      } else {
+        currentWizardStep = Math.min(3, Math.max(1, currentWizardStep + delta));
+      }
+      [1, 2, 3].forEach(step => {
+        document.getElementById(`wizard-step-${step}`).classList.toggle('hidden', step !== currentWizardStep);
+      });
+      document.getElementById('wizard-step-label').textContent = `Langkah ${currentWizardStep} dari 3`;
+      document.getElementById('wizard-prev').disabled = currentWizardStep === 1;
+      document.getElementById('wizard-next').textContent = currentWizardStep === 3 ? 'Selesaikan Pendaftaran' : 'Lanjut →';
+    }
+
+    function handleFileSelect(files) {
+      const preview = document.getElementById('file-list-preview');
+      preview.innerHTML = Array.from(files).map(f => `
+        <div class="flex items-center justify-between px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800">
+          <span class="font-medium truncate">${f.name}</span>
+          <span class="text-slate-500 shrink-0">${(f.size / 1024).toFixed(1)} KB</span>
+        </div>
+      `).join('');
+      NexusApp.toast(`${files.length} berkas siap diunggah`, 'info');
+    }
+
+    function checkPasswordStrength(val) {
+      const bar = document.getElementById('pwd-strength-bar');
+      const txt = document.getElementById('pwd-strength-text');
+      let score = 0;
+      if (val.length >= 8) score += 40;
+      if (/[A-Z]/.test(val)) score += 20;
+      if (/[0-9]/.test(val)) score += 20;
+      if (/[^A-Za-z0-9]/.test(val)) score += 20;
+
+      bar.style.width = score + '%';
+      if (score === 0) { txt.textContent = 'Kekuatan password: Belum diisi'; }
+      else if (score <= 40) { bar.className = 'h-full bg-rose-500 transition-all'; txt.textContent = 'Kekuatan password: Lemah'; }
+      else if (score <= 80) { bar.className = 'h-full bg-amber-500 transition-all'; txt.textContent = 'Kekuatan password: Sedang'; }
+      else { bar.className = 'h-full bg-emerald-500 transition-all'; txt.textContent = 'Kekuatan password: Sangat Kuat'; }
+    }
+  </script>
+
+</body>
+</html>

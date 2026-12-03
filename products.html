@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Produk & Inventaris — NexusAdmin Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="products" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased">
+  <div id="app-sidebar"></div>
+  <div id="main-wrapper" class="min-h-screen flex flex-col">
+    <div id="app-topbar"></div>
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Produk & Manajemen Inventaris</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Pantau SKU, harga jual, ketersediaan stok gudang, dan kategori katalog.</p>
+    </div>
+    <button onclick="NexusApp.toast('Form tambah produk siap dihubungkan ke endpoint POST /api/products', 'info')" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span>Tambah Produk</span>
+    </button>
+  </div>
+
+  <!-- Inventory Summary Cards -->
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 flex items-center justify-center"><i data-lucide="boxes" class="w-5 h-5"></i></div>
+      <div>
+        <p class="text-xs text-slate-500">Total SKU Aktif</p>
+        <p class="text-xl font-bold">348 Item</p>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 flex items-center justify-center"><i data-lucide="alert-triangle" class="w-5 h-5"></i></div>
+      <div>
+        <p class="text-xs text-slate-500">Stok Menipis (&lt; 10)</p>
+        <p class="text-xl font-bold text-amber-600">14 Item</p>
+      </div>
+    </div>
+    <div class="bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center gap-4">
+      <div class="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 flex items-center justify-center"><i data-lucide="banknote" class="w-5 h-5"></i></div>
+      <div>
+        <p class="text-xs text-slate-500">Valuasi Aset Gudang</p>
+        <p class="text-xl font-bold">Rp 1,24 M</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Product Cards Grid -->
+  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">SKU-001</span>
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">In Stock (45)</span>
+        </div>
+        <h3 class="font-semibold text-base mt-3 text-slate-900 dark:text-white">Enterprise Cloud Server Node</h3>
+        <p class="text-xs text-slate-500 mt-1">Dedicated 16 vCPU, 64GB ECC RAM, 2TB NVMe RAID-10.</p>
+      </div>
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-indigo-600 dark:text-indigo-400">Rp 6.500.000</span>
+        <button onclick="NexusApp.toast('Stok SKU-001 berhasil ditambahkan +1', 'success')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-600 hover:text-white transition-colors">+ Restock</button>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">SKU-042</span>
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Low Stock (4)</span>
+        </div>
+        <h3 class="font-semibold text-base mt-3 text-slate-900 dark:text-white">Mechanical Keyboard Pro Wireless</h3>
+        <p class="text-xs text-slate-500 mt-1">Tactile Brown Switch, Tri-mode Bluetooth/2.4GHz, Aluminum Frame.</p>
+      </div>
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-indigo-600 dark:text-indigo-400">Rp 1.450.000</span>
+        <button onclick="NexusApp.toast('Permintaan restock SKU-042 terkirim ke vendor', 'success')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-amber-500 text-white hover:bg-amber-600 transition-colors">Order Ulang</button>
+      </div>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 flex flex-col justify-between space-y-4">
+      <div>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">SKU-089</span>
+          <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300">Habis (0)</span>
+        </div>
+        <h3 class="font-semibold text-base mt-3 text-slate-900 dark:text-white">4K IPS Color-Calibrated Monitor 27"</h3>
+        <p class="text-xs text-slate-500 mt-1">100% sRGB, USB-C Power Delivery 90W, Ergonomic Stand.</p>
+      </div>
+      <div class="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+        <span class="font-bold text-indigo-600 dark:text-indigo-400">Rp 5.200.000</span>
+        <button onclick="NexusApp.toast('Notifikasi restock diaktifkan', 'info')" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">Ingatkan Saya</button>
+      </div>
+    </div>
+  </div>
+
+    </main>
+    <footer class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>&copy; 2026 NexusAdmin Pro Enterprise UI. Siap integrasi REST API & Backend.</span>
+      <span>Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">Ctrl + K</kbd> untuk navigasi cepat</span>
+    </footer>
+  </div>
+  <script src="assets/js/app.js"></script>
+  
+</body>
+</html>

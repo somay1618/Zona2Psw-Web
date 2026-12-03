@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Manajemen Pengguna & RBAC — NexusAdmin Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="users" class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 antialiased">
+  <div id="app-sidebar"></div>
+  <div id="main-wrapper" class="min-h-screen flex flex-col">
+    <div id="app-topbar"></div>
+    <main class="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto space-y-6">
+      
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Manajemen Pengguna & RBAC</h1>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Kelola akun administrator, peran (role), status akses, dan ekspor data pengguna.</p>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <button onclick="exportUsersCSV()" class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i>
+        <span>Export CSV</span>
+      </button>
+      <button onclick="openUserModal()" class="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow-xs transition-colors">
+        <i data-lucide="user-plus" class="w-4 h-4"></i>
+        <span>Tambah Pengguna</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Filter & Search Bar -->
+  <div class="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+    <div class="relative flex-1 max-w-md">
+      <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+      <input id="user-search" oninput="filterUsers()" type="text" placeholder="Cari nama, email, atau divisi..." class="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+    </div>
+    <div class="flex flex-wrap items-center gap-2.5">
+      <select id="role-filter" onchange="filterUsers()" class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none">
+        <option value="ALL">Semua Role</option>
+        <option value="Super Admin">Super Admin</option>
+        <option value="Editor">Editor</option>
+        <option value="Finance">Finance</option>
+        <option value="Viewer">Viewer</option>
+      </select>
+      <select id="status-filter" onchange="filterUsers()" class="px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none">
+        <option value="ALL">Semua Status</option>
+        <option value="Active">Active</option>
+        <option value="Pending">Pending</option>
+        <option value="Suspended">Suspended</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Users Data Table -->
+  <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-slate-50 dark:bg-slate-800/70 text-xs uppercase text-slate-500 border-b border-slate-200 dark:border-slate-800">
+          <tr>
+            <th class="px-5 py-3.5">Pengguna</th>
+            <th class="px-5 py-3.5">Role / Hak Akses</th>
+            <th class="px-5 py-3.5">Divisi</th>
+            <th class="px-5 py-3.5">Status</th>
+            <th class="px-5 py-3.5">Login Terakhir</th>
+            <th class="px-5 py-3.5 text-right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody id="users-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+      </table>
+    </div>
+    <div class="px-5 py-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
+      <span id="users-count">Menampilkan 0 pengguna</span>
+      <div class="flex items-center gap-1">
+        <button class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Prev</button>
+        <button class="px-2.5 py-1 rounded bg-indigo-600 text-white font-medium">1</button>
+        <button class="px-2.5 py-1 rounded border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add/Edit User Modal -->
+  <div id="user-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 w-full max-w-md rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="user-modal-title" class="font-semibold text-base text-slate-900 dark:text-white">Tambah Pengguna Baru</h3>
+        <button onclick="closeUserModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form id="user-form" onsubmit="saveUser(event)" class="p-6 space-y-4">
+        <input type="hidden" id="edit-user-id">
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Nama Lengkap</label>
+          <input id="field-name" type="text" required placeholder="Contoh: Ahmad Fauzan" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Alamat Email</label>
+          <input id="field-email" type="email" required placeholder="ahmad@perusahaan.co.id" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Role</label>
+            <select id="field-role" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+              <option value="Super Admin">Super Admin</option>
+              <option value="Editor">Editor</option>
+              <option value="Finance">Finance</option>
+              <option value="Viewer">Viewer</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Status</label>
+            <select id="field-status" class="w-full px-3 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg">
+              <option value="Active">Active</option>
+              <option value="Pending">Pending</option>
+              <option value="Suspended">Suspended</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Divisi / Departemen</label>
+          <input id="field-dept" type="text" required placeholder="Contoh: IT & Infrastruktur" class="w-full px-3.5 py-2 text-sm bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+        </div>
+        <div class="pt-3 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeUserModal()" class="px-4 py-2 text-sm font-medium rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Batal</button>
+          <button type="submit" class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+    </main>
+    <footer class="px-6 py-4 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2">
+      <span>&copy; 2026 NexusAdmin Pro Enterprise UI. Siap integrasi REST API & Backend.</span>
+      <span>Tekan <kbd class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono">Ctrl + K</kbd> untuk navigasi cepat</span>
+    </footer>
+  </div>
+  <script src="assets/js/app.js"></script>
+  
+  <script>
+    let usersData = [
+      { id: 1, name: 'Muhammad Anggara', email: 'gara@nexusadmin.id', role: 'Super Admin', dept: 'Engineering & Core', status: 'Active', lastLogin: 'Hari ini, 09:05' },
+      { id: 2, name: 'Nadia Putri Lestari', email: 'nadia.finance@nexusadmin.id', role: 'Finance', dept: 'Keuangan & Pajak', status: 'Active', lastLogin: 'Hari ini, 08:42' },
+      { id: 3, name: 'Dimas Pratama', email: 'dimas.ops@nexusadmin.id', role: 'Editor', dept: 'Operasional Produk', status: 'Active', lastLogin: 'Kemarin, 17:15' },
+      { id: 4, name: 'Siti Rahmawati', email: 'siti.audit@nexusadmin.id', role: 'Viewer', dept: 'Internal Audit', status: 'Pending', lastLogin: 'Belum pernah login' },
+      { id: 5, name: 'Rizky Ramadhan', email: 'rizky.dev@nexusadmin.id', role: 'Editor', dept: 'Digital Marketing', status: 'Suspended', lastLogin: '24 Nov 2026' }
+    ];
+
+    function renderUsers(list) {
+      const tbody = document.getElementById('users-tbody');
+      const countEl = document.getElementById('users-count');
+      const badgeStyles = {
+        Active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+        Pending: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+        Suspended: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300'
+      };
+
+      tbody.innerHTML = list.map(u => `
+        <tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+          <td class="px-5 py-3.5">
+            <div class="flex items-center gap-3">
+              <img src="https://ui-avatars.com/api/?name=${encodeURIComponent(u.name)}&background=random" class="w-9 h-9 rounded-full" alt="">
+              <div>
+                <p class="font-semibold text-slate-900 dark:text-white">${u.name}</p>
+                <p class="text-xs text-slate-500">${u.email}</p>
+              </div>
+            </div>
+          </td>
+          <td class="px-5 py-3.5 font-medium text-slate-700 dark:text-slate-300">${u.role}</td>
+          <td class="px-5 py-3.5 text-slate-600 dark:text-slate-400">${u.dept}</td>
+          <td class="px-5 py-3.5"><span class="px-2.5 py-1 text-xs font-medium rounded-full ${badgeStyles[u.status]}">${u.status}</span></td>
+          <td class="px-5 py-3.5 text-xs text-slate-500">${u.lastLogin}</td>
+          <td class="px-5 py-3.5 text-right space-x-1">
+            <button onclick="openUserModal(${u.id})" class="p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/15" title="Edit">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+            <button onclick="deleteUser(${u.id})" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/15" title="Hapus">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </td>
+        </tr>
+      `).join('');
+
+      countEl.textContent = `Menampilkan ${list.length} dari ${usersData.length} pengguna`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function filterUsers() {
+      const q = document.getElementById('user-search').value.toLowerCase();
+      const role = document.getElementById('role-filter').value;
+      const status = document.getElementById('status-filter').value;
+
+      const filtered = usersData.filter(u => {
+        const matchQ = u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.dept.toLowerCase().includes(q);
+        const matchR = role === 'ALL' || u.role === role;
+        const matchS = status === 'ALL' || u.status === status;
+        return matchQ && matchR && matchS;
+      });
+      renderUsers(filtered);
+    }
+
+    function openUserModal(id = null) {
+      const modal = document.getElementById('user-modal');
+      const title = document.getElementById('user-modal-title');
+      document.getElementById('user-form').reset();
+      document.getElementById('edit-user-id').value = id || '';
+
+      if (id) {
+        const u = usersData.find(item => item.id === id);
+        if (u) {
+          title.textContent = 'Edit Data Pengguna';
+          document.getElementById('field-name').value = u.name;
+          document.getElementById('field-email').value = u.email;
+          document.getElementById('field-role').value = u.role;
+          document.getElementById('field-status').value = u.status;
+          document.getElementById('field-dept').value = u.dept;
+        }
+      } else {
+        title.textContent = 'Tambah Pengguna Baru';
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeUserModal() {
+      document.getElementById('user-modal').classList.add('hidden');
+    }
+
+    function saveUser(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-user-id').value;
+      const payload = {
+        name: document.getElementById('field-name').value.trim(),
+        email: document.getElementById('field-email').value.trim(),
+        role: document.getElementById('field-role').value,
+        status: document.getElementById('field-status').value,
+        dept: document.getElementById('field-dept').value.trim(),
+        lastLogin: 'Baru saja'
+      };
+
+      if (id) {
+        const idx = usersData.findIndex(u => u.id === Number(id));
+        if (idx > -1) usersData[idx] = { ...usersData[idx], ...payload };
+        NexusApp.toast('Data pengguna berhasil diperbarui!', 'success');
+      } else {
+        usersData.unshift({ id: Date.now(), ...payload });
+        NexusApp.toast('Pengguna baru berhasil ditambahkan!', 'success');
+      }
+      closeUserModal();
+      filterUsers();
+    }
+
+    function deleteUser(id) {
+      if (!confirm('Yakin ingin menghapus pengguna ini dari sistem?')) return;
+      usersData = usersData.filter(u => u.id !== id);
+      filterUsers();
+      NexusApp.toast('Pengguna telah dihapus.', 'warning');
+    }
+
+    function exportUsersCSV() {
+      const headers = [['ID', 'Nama', 'Email', 'Role', 'Divisi', 'Status', 'Login Terakhir']];
+      const rows = usersData.map(u => [u.id, u.name, u.email, u.role, u.dept, u.status, u.lastLogin]);
+      NexusApp.exportTableToCSV('data-pengguna-nexusadmin.csv', headers.concat(rows));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => renderUsers(usersData));
+  </script>
+
+</body>
+</html>
