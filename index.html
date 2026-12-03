@@ -36,7 +36,7 @@ const T = {
   Stok: { label: 'Stok Barang', ico: '📦', cols: [['nama','Nama barang'],['kategori','Kategori'],['stok','Stok','number'],['satuan','Satuan'],['lokasi','Lokasi'],['catatan','Catatan']] },
   Pelanggan: { label: 'Pelanggan', ico: '👥', cols: [['nama','Nama'],['id_pln','ID Pelanggan PLN'],['telepon','Telepon'],['alamat','Alamat'],['catatan','Catatan']] },
   Tugas: { label: 'Tugas & Laporan', ico: '✅', cols: [['judul','Judul'],['penanggung_jawab','Penanggung jawab'],['status','Status','select',['Baru','Proses','Selesai']],['tenggat','Tenggat','date'],['catatan','Catatan']] },
-  Dokumen: { label: 'Dokumen & Foto', ico: '🗂️', ro: 1, cols: [['nama_file','Nama file'],['proyek','Proyek'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['lokasi','Lokasi'],['link','Link','link']] }
+  Dokumen: { label: 'Dokumen & Foto', ico: '🗂️', ro: 1, cols: [['nama_file','Nama file'],['proyek','Proyek'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] }
 };
 const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'];
 let loc = 'TALANG PADANG';
@@ -107,11 +107,28 @@ function tabs() {
   return `<div class="flex gap-2 mb-2 overflow-x-auto">${LOKS.map(l => `<button onclick="loc='${l}';view()" class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${loc == l ? 'bg-indigo-600 text-white' : 'bg-white border hover:bg-slate-100'}">${l} (${cnt(l)})</button>`).join('')}</div>
   <p class="text-xs text-slate-500 mb-4">Tulis "Talang Padang" atau "Kota Agung" di nama file, otomatis masuk foldernya. Selain itu masuk BERSAMA.</p>`;
 }
+const lampOf = id => (D.Dokumen || []).filter(d => d.tugas == id);
+const lampBtn = id => `<button onclick="lamp('${id}')" class="text-slate-700 mr-3">📎 ${lampOf(id).length}</button>`;
+const dl = u => { const m = String(u).match(/\/file\/d\/([^/]+)/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : ''; };
+function lamp(id) {
+  const t = D.Tugas.find(x => x.id == id), fs = lampOf(id);
+  $('#mb').innerHTML = `<h2 class="text-lg font-bold">Lampiran: ${esc(t.judul)}</h2><p class="text-xs text-slate-500 mb-3">Foto (JPG/PNG), Excel, PDF, Word. Tulis Talang Padang / Kota Agung di nama file agar masuk folder lokasinya.</p>
+  <div class="divide-y border rounded-lg mb-4">${fs.length ? fs.map(d => `<div class="flex items-center justify-between gap-2 px-3 py-2 text-sm"><span class="truncate">${esc(d.nama_file)}<span class="text-xs text-slate-400 ml-1">${esc(d.tipe)} · ${esc(d.lokasi)}</span></span><span class="whitespace-nowrap"><a href="${esc(d.link)}" target="_blank" class="text-indigo-600 mr-3">Buka</a>${dl(d.link) ? `<a href="${dl(d.link)}" class="text-indigo-600">Unduh</a>` : ''}</span></div>`).join('') : '<p class="px-3 py-4 text-sm text-slate-400">Belum ada lampiran.</p>'}</div>
+  <div class="flex justify-between"><label class="${btn} bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer">⬆ Upload lampiran<input type="file" multiple accept=".jpg,.jpeg,.png,.heic,.pdf,.xls,.xlsx,.csv,.doc,.docx" class="hidden" onchange="attach('${id}',this.files);this.value=''"></label><button onclick="$('#modal').classList.add('hidden')" class="${btn}">Tutup</button></div>`;
+  $('#modal').classList.remove('hidden');
+}
+async function attach(id, files) {
+  for (const f of files) {
+    try { toast('Mengunggah ' + f.name + '...'); const r = await api({ a: 'up', ...(await prep(f)), proyek: '', kategori: 'Tugas', tugas: id }); toast('Tersimpan di ' + r.lokasi + ' / ' + r.tipe); }
+    catch (e) { toast(e.message, 1); }
+  }
+  await load('Dokumen'); lamp(id); view();
+}
 function tb() {
   const n = cur, c = T[n], k = q.toLowerCase();
   const rs = (D[n] || []).filter(r => (n != 'Dokumen' || lokOf(r) == loc) && JSON.stringify(r).toLowerCase().includes(k));
   $('#tb').innerHTML = rs.length ? rs.map(r => `<tr class="hover:bg-slate-50">${c.cols.map(x => `<td class="px-4 py-3">${x[2] == 'link' ? `<a href="${esc(r[x[0]])}" target="_blank" class="text-indigo-600 hover:underline">Buka</a>` : esc(r[x[0]])}</td>`).join('')}
-  <td class="px-4 py-3 text-right whitespace-nowrap">${c.ro ? '' : `<button onclick="form('${r.id}')" class="text-indigo-600 mr-3">Ubah</button>`}${S.peran == 'admin' ? `<button onclick="del('${r.id}')" class="text-rose-600">Hapus</button>` : ''}</td></tr>`).join('')
+  <td class="px-4 py-3 text-right whitespace-nowrap">${n == 'Tugas' ? lampBtn(r.id) : ''}${c.ro ? '' : `<button onclick="form('${r.id}')" class="text-indigo-600 mr-3">Ubah</button>`}${S.peran == 'admin' ? `<button onclick="del('${r.id}')" class="text-rose-600">Hapus</button>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Belum ada data. ${c.ro ? 'Upload file pertama lu di atas.' : 'Klik "+ Tambah" atau Import CSV.'}</td></tr>`;
 }
 function form(id) {
