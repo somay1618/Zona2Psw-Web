@@ -43,7 +43,9 @@ let loc = 'TALANG PADANG';
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const btn = 'px-3 py-2 text-sm rounded-lg border bg-white hover:bg-slate-100';
+const btn = 'px-3 py-2 text-sm rounded-lg border';
+const sec = btn + ' bg-white hover:bg-slate-100';
+const pri = btn + ' border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700';
 
 function toast(m, err) {
   const e = document.createElement('div');
@@ -91,12 +93,12 @@ function view() {
   let bar = `<input id="s" value="${esc(q)}" oninput="q=this.value;tb()" placeholder="Cari..." class="border rounded-lg px-3 py-2 text-sm flex-1 min-w-40">`;
   if (c.ro) {
     bar += `<input id="pr" placeholder="Keterangan (opsional)" class="border rounded-lg px-3 py-2 text-sm w-48"><select id="kt" class="border rounded-lg px-2 py-2 text-sm">${['Foto','Dokumen','PLN','Lainnya'].map(x => `<option>${x}</option>`).join('')}</select>
-    <label class="${btn} bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer">⬆ Upload ke Drive<input type="file" multiple class="hidden" onchange="upload(this.files);this.value=''"></label>`;
+    <label class="${pri} cursor-pointer">⬆ Upload ke Drive<input type="file" multiple class="hidden" onchange="upload(this.files);this.value=''"></label>`;
   } else {
-    bar += `<button onclick="form()" class="${btn} bg-indigo-600 text-white hover:bg-indigo-700">+ Tambah</button>
-    <label class="${btn} cursor-pointer">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`;
+    bar += `<button onclick="form()" class="${pri}">+ Tambah</button>
+    <label class="${sec} cursor-pointer">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`;
   }
-  bar += `<button onclick="exp()" class="${btn}">Export CSV</button>`;
+  bar += `<button onclick="exp()" class="${sec}">Export CSV</button>`;
   $('#v').innerHTML = `<h1 class="text-2xl font-bold mb-4">${c.label}</h1>${c.ro ? tabs() : ''}<div class="flex flex-wrap gap-2 mb-4">${bar}</div>
   <div class="bg-white border rounded-2xl overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500"><tr>${c.cols.map(x => `<th class="px-4 py-3 font-medium">${x[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb" class="divide-y"></tbody></table></div>`;
   tb();
@@ -114,7 +116,7 @@ function lamp(id) {
   const t = D.Tugas.find(x => x.id == id), fs = lampOf(id);
   $('#mb').innerHTML = `<h2 class="text-lg font-bold">Lampiran: ${esc(t.judul)}</h2><p class="text-xs text-slate-500 mb-3">Foto (JPG/PNG), Excel, PDF, Word. Tulis Talang Padang / Kota Agung di nama file agar masuk folder lokasinya.</p>
   <div class="divide-y border rounded-lg mb-4">${fs.length ? fs.map(d => `<div class="flex items-center justify-between gap-2 px-3 py-2 text-sm"><span class="truncate">${esc(d.nama_file)}<span class="text-xs text-slate-400 ml-1">${esc(d.tipe)} · ${esc(d.lokasi)}</span></span><span class="whitespace-nowrap"><a href="${esc(d.link)}" target="_blank" class="text-indigo-600 mr-3">Buka</a>${dl(d.link) ? `<a href="${dl(d.link)}" class="text-indigo-600">Unduh</a>` : ''}</span></div>`).join('') : '<p class="px-3 py-4 text-sm text-slate-400">Belum ada lampiran.</p>'}</div>
-  <div class="flex justify-between"><label class="${btn} bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer">⬆ Upload lampiran<input type="file" multiple accept=".jpg,.jpeg,.png,.heic,.pdf,.xls,.xlsx,.csv,.doc,.docx" class="hidden" onchange="attach('${id}',this.files);this.value=''"></label><button onclick="$('#modal').classList.add('hidden')" class="${btn}">Tutup</button></div>`;
+  <div class="flex justify-between"><label class="${pri} cursor-pointer">⬆ Upload lampiran<input type="file" multiple accept=".jpg,.jpeg,.png,.heic,.pdf,.xls,.xlsx,.csv,.doc,.docx" class="hidden" onchange="attach('${id}',this.files);this.value=''"></label><button onclick="$('#modal').classList.add('hidden')" class="${sec}">Tutup</button></div>`;
   $('#modal').classList.remove('hidden');
 }
 async function attach(id, files) {
@@ -136,7 +138,7 @@ function form(id) {
   $('#mb').innerHTML = `<h2 class="text-lg font-bold mb-4">${id ? 'Ubah' : 'Tambah'} data</h2><div class="space-y-3">${c.cols.map(([k, l, t, o]) => `<label class="block text-sm"><span class="text-slate-500">${l}</span>${t == 'select'
     ? `<select data-k="${k}" class="w-full border rounded-lg px-3 py-2 mt-1">${o.map(v => `<option ${r[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
     : `<input data-k="${k}" type="${t || 'text'}" value="${esc(r[k])}" class="w-full border rounded-lg px-3 py-2 mt-1">`}</label>`).join('')}</div>
-  <div class="flex justify-end gap-2 mt-5"><button onclick="$('#modal').classList.add('hidden')" class="${btn}">Batal</button><button id="sv" onclick="save('${id || ''}')" class="${btn} bg-indigo-600 text-white hover:bg-indigo-700">Simpan</button></div>`;
+  <div class="flex justify-end gap-2 mt-5"><button onclick="$('#modal').classList.add('hidden')" class="${sec}">Batal</button><button id="sv" onclick="save('${id || ''}')" class="${pri}">Simpan</button></div>`;
   $('#modal').classList.remove('hidden');
 }
 async function save(id) {
