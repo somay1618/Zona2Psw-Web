@@ -95,7 +95,7 @@ function view() {
     bar += `<input id="pr" placeholder="Keterangan (opsional)" class="border rounded-lg px-3 py-2 text-sm w-48"><select id="kt" class="border rounded-lg px-2 py-2 text-sm">${['Foto','Dokumen','PLN','Lainnya'].map(x => `<option>${x}</option>`).join('')}</select>
     <label class="${pri} cursor-pointer">⬆ Upload ke Drive<input type="file" multiple class="hidden" onchange="upload(this.files);this.value=''"></label>`;
   } else {
-    bar += `<button onclick="form()" class="${pri}">+ Tambah</button>
+    bar += `<button onclick="openForm()" class="${pri}">+ Tambah</button>
     <label class="${sec} cursor-pointer">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`;
   }
   bar += `<button onclick="exp()" class="${sec}">Export CSV</button>`;
@@ -130,10 +130,10 @@ function tb() {
   const n = cur, c = T[n], k = q.toLowerCase();
   const rs = (D[n] || []).filter(r => (n != 'Dokumen' || lokOf(r) == loc) && JSON.stringify(r).toLowerCase().includes(k));
   $('#tb').innerHTML = rs.length ? rs.map(r => `<tr class="hover:bg-slate-50">${c.cols.map(x => `<td class="px-4 py-3">${x[2] == 'link' ? `<a href="${esc(r[x[0]])}" target="_blank" class="text-indigo-600 hover:underline">Buka</a>` : esc(r[x[0]])}</td>`).join('')}
-  <td class="px-4 py-3 text-right whitespace-nowrap">${n == 'Tugas' ? lampBtn(r.id) : ''}${c.ro ? '' : `<button onclick="form('${r.id}')" class="text-indigo-600 mr-3">Ubah</button>`}${S.peran == 'admin' ? `<button onclick="del('${r.id}')" class="text-rose-600">Hapus</button>` : ''}</td></tr>`).join('')
+  <td class="px-4 py-3 text-right whitespace-nowrap">${n == 'Tugas' ? lampBtn(r.id) : ''}${c.ro ? '' : `<button onclick="openForm('${r.id}')" class="text-indigo-600 mr-3">Ubah</button>`}${S.peran == 'admin' ? `<button onclick="del('${r.id}')" class="text-rose-600">Hapus</button>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Belum ada data. ${c.ro ? 'Upload file pertama lu di atas.' : 'Klik "+ Tambah" atau Import CSV.'}</td></tr>`;
 }
-function form(id) {
+function openForm(id) {
   const c = T[cur], r = id ? D[cur].find(x => x.id == id) : {};
   $('#mb').innerHTML = `<h2 class="text-lg font-bold mb-4">${id ? 'Ubah' : 'Tambah'} data</h2><div class="space-y-3">${c.cols.map(([k, l, t, o]) => `<label class="block text-sm"><span class="text-slate-500">${l}</span>${t == 'select'
     ? `<select data-k="${k}" class="w-full border rounded-lg px-3 py-2 mt-1">${o.map(v => `<option ${r[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
