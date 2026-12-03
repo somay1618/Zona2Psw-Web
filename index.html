@@ -137,7 +137,7 @@ function openForm(id) {
   const c = T[cur], r = id ? D[cur].find(x => x.id == id) : {};
   $('#mb').innerHTML = `<h2 class="text-lg font-bold mb-4">${id ? 'Ubah' : 'Tambah'} data</h2><div class="space-y-3">${c.cols.map(([k, l, t, o]) => `<label class="block text-sm"><span class="text-slate-500">${l}</span>${t == 'select'
     ? `<select data-k="${k}" class="w-full border rounded-lg px-3 py-2 mt-1">${o.map(v => `<option ${r[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
-    : `<input data-k="${k}" type="${t || 'text'}" value="${esc(r[k])}" class="w-full border rounded-lg px-3 py-2 mt-1">`}</label>`).join('')}</div>
+    : `<input data-k="${k}" type="${t || 'text'}" value="${esc(r[k])}" class="w-full border rounded-lg px-3 py-2 mt-1">`}</label>`).join('')}${cur == 'Tugas' ? `<label class="block text-sm"><span class="text-slate-500">Lampiran (foto, Excel, PDF, Word)</span><input id="fl" type="file" multiple accept=".jpg,.jpeg,.png,.heic,.pdf,.xls,.xlsx,.csv,.doc,.docx" class="w-full text-sm mt-1"></label>` : ''}</div>
   <div class="flex justify-end gap-2 mt-5"><button onclick="$('#modal').classList.add('hidden')" class="${sec}">Batal</button><button id="sv" onclick="save('${id || ''}')" class="${pri}">Simpan</button></div>`;
   $('#modal').classList.remove('hidden');
 }
@@ -145,7 +145,18 @@ async function save(id) {
   const d = id ? { id } : {};
   document.querySelectorAll('#mb [data-k]').forEach(e => d[e.dataset.k] = e.value);
   $('#sv').textContent = 'Menyimpan...';
-  try { await api({ a: 'save', t: cur, d }); await load(cur); $('#modal').classList.add('hidden'); view(); toast('Data tersimpan'); }
+  const fs = cur == 'Tugas' && $('#fl') ? [...$('#fl').files] : [];
+  try {
+    const r = await api({ a: 'save', t: cur, d });
+    let ok = 0;
+    for (const f of fs) {
+      $('#sv').textContent = 'Mengunggah ' + (ok + 1) + '/' + fs.length + '...';
+      try { await api({ a: 'up', ...(await prep(f)), proyek: '', kategori: 'Tugas', tugas: r.id || id }); ok++; } catch (e) { toast(f.name + ': ' + e.message, 1); }
+    }
+    if (fs.length) await load('Dokumen');
+    await load(cur); $('#modal').classList.add('hidden'); view();
+    toast(fs.length ? 'Tugas tersimpan, ' + ok + '/' + fs.length + ' lampiran terunggah' : 'Data tersimpan');
+  }
   catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
 }
 async function del(id) {
