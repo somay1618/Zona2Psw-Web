@@ -630,7 +630,7 @@ async function tagihan(id) {
   $('#v').innerHTML = '<p class="sub py-16 text-center">Mengambil isi folder dari Drive…</p>';
   let r;
   try { r = await api({ a: 'list', t: 'Tagihan', folder: tgId }); }
-  catch (e) { if (cur == 'Tagihan') $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat Tagihan.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="tagihan()">Coba lagi</button></div>`; return; }
+  catch (e) { if (cur == 'Tagihan') $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat Tagihan.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="tagihan()">Coba lagi</button> <button class="btn mt-3" onclick="tagihan('')">Ke awal</button></div>`; return; }
   if (cur != 'Tagihan') return;
   D.Tagihan = r; q = '';
   const crumbs = r.path.map((p, i) => i == r.path.length - 1 ? `<b>${esc(p.name)}</b>` : `<button class="act" style="margin:0" data-i="${esc(p.id)}" onclick="tagihan(this.dataset.i)">${esc(p.name)}</button>`).join(' <span class="sub">›</span> ');
