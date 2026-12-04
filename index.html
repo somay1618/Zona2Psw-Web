@@ -76,6 +76,13 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .row:first-of-type{border-top:0}
 .sheet{background:var(--card);color:var(--ink);width:100%;max-width:460px;max-height:92vh;overflow:auto;padding:20px;border-radius:20px 20px 0 0}
 @media(min-width:768px){.sheet{border-radius:20px}}
+.ok-wrap{text-align:center;padding:28px 8px}
+.ok-c{width:84px;height:84px;margin:0 auto 14px;display:block}
+.ok-c circle{fill:none;stroke:var(--ok,#16a34a);stroke-width:4;stroke-dasharray:166;stroke-dashoffset:166;animation:okd .6s ease-out forwards;transform-origin:center}
+.ok-c path{fill:none;stroke:var(--ok,#16a34a);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:48;stroke-dashoffset:48;animation:okd .4s .5s ease-out forwards}
+.ok-wrap h2{animation:okp .4s .6s both}.ok-wrap p{animation:okp .4s .75s both}
+@keyframes okd{to{stroke-dashoffset:0}}@keyframes okp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pgb{height:10px;border-radius:99px;background:var(--line,#e5e7eb);overflow:hidden;margin:12px 0 6px}.pgb i{display:block;height:100%;width:0;background:var(--brand);border-radius:99px;transition:width .3s}
 .toasts{position:fixed;z-index:60;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toasts div{padding:12px 16px;border-radius:12px;color:#fff;background:#0f1f3d;font-size:.88rem;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .toasts div.err{background:#dc2626}
@@ -443,18 +450,45 @@ async function pset(val, one) {
   try { await api({ a: 'aktif', t: 'Personel', ids, aktif: val }); psel.clear(); await load('Personel'); closeM(); personel(); toast(ids.length + ' personel sekarang ' + (val == 'AKTIF' ? 'aktif' : 'tidak aktif')); } catch (e) { toast(e.message, 1); }
 }
 /* download */
-const TXT = new Set(['nik', 'kk', 'npwp', 'hp1', 'hp2', 'kode_pos', 'nip', 'tgl_lahir', 'tgl_masuk']);
-function pcsv(rs, name) {
-  const cell = (k, v) => { let s = String(v ?? ''); if (TXT.has(k) && s && /^[\d .\-\/+:]*$/.test(s)) return '="' + s + '"'; if (/^[=+@\t\r]/.test(s) || /^-[^\d.]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
-  const t = '﻿' + [PF.map(x => '"' + x[1] + '"').join(',')].concat(rs.map(r => PF.map(([k]) => cell(k, r[k])).join(','))).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click();
+/* xlsx asli (tanpa library): zip tanpa kompresi + sheet XML, supaya rapi di Excel/Sheets apa pun pengaturan regionalnya */
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u => { let c = ~0; for (let i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 255] ^ (c >>> 8); return ~c >>> 0; };
+function zipStore(files) {
+  const te = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const w = (n, v) => n == 2 ? [v & 255, v >> 8 & 255] : [v & 255, v >> 8 & 255, v >> 16 & 255, v >>> 24 & 255];
+  for (const [name, text] of files) {
+    const nm = te.encode(name), d = te.encode(text), c = crc32(d);
+    const lh = new Uint8Array([0x50, 0x4b, 3, 4, ...w(2, 20), ...w(2, 0x800), ...w(2, 0), ...w(2, 0), ...w(2, 0x21), ...w(4, c), ...w(4, d.length), ...w(4, d.length), ...w(2, nm.length), ...w(2, 0)]);
+    parts.push(lh, nm, d);
+    cen.push(new Uint8Array([0x50, 0x4b, 1, 2, ...w(2, 20), ...w(2, 20), ...w(2, 0x800), ...w(2, 0), ...w(2, 0), ...w(2, 0x21), ...w(4, c), ...w(4, d.length), ...w(4, d.length), ...w(2, nm.length), ...w(2, 0), ...w(2, 0), ...w(2, 0), ...w(2, 0), ...w(4, 0), ...w(4, off)]), nm);
+    off += lh.length + nm.length + d.length;
+  }
+  const cl = cen.reduce((s, x) => s + x.length, 0);
+  return new Blob([...parts, ...cen, new Uint8Array([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...w(2, files.length), ...w(2, files.length), ...w(4, cl), ...w(4, off), 0, 0])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xesc = s => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const xcol = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
+function pxlsx(rs, name) {
+  const rows = [PF.map(x => x[1])].concat(rs.map(r => PF.map(([k]) => r[k] ?? ''))), n = PF.length;
+  const wid = PF.map((_, c) => Math.min(45, Math.max(10, ...rows.slice(0, 200).map(r => String(r[c] ?? '').length + 2))));
+  const sd = rows.map((r, i) => `<row r="${i + 1}">` + r.map((v, c) => v === '' ? '' : `<c r="${xcol(c)}${i + 1}" t="inlineStr"${i ? ' s="2"' : ' s="1"'}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`).join('') + '</row>').join('');
+  const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  const sheet = X + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${wid.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData><autoFilter ref="A1:${xcol(n - 1)}${rows.length}"/></worksheet>`;
+  const styles = X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0A5CA8"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D5DD"/></left><right style="thin"><color rgb="FFD0D5DD"/></right><top style="thin"><color rgb="FFD0D5DD"/></top><bottom style="thin"><color rgb="FFD0D5DD"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const blob = zipStore([
+    ['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Data Personel" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
 }
 function pdl() {
   const rs = psel.size ? D.Personel.filter(r => psel.has(r.id)) : pfilter();
   if (!rs.length) return toast('Tidak ada data untuk didownload', 1);
-  pcsv(rs, 'Data_Personel_' + rs.length + '_orang_' + TODAY + '.csv'); toast(rs.length + ' personel didownload');
+  pxlsx(rs, 'Data_Personel_' + rs.length + '_orang_' + TODAY + '.xlsx'); toast(rs.length + ' personel didownload');
 }
-function pone(id) { const r = D.Personel.find(x => x.id == id); pcsv([r], 'Personel_' + String(r.nama).replace(/[^\w]+/g, '_') + '.csv'); }
+function pone(id) { const r = D.Personel.find(x => x.id == id); pxlsx([r], 'Personel_' + String(r.nama).replace(/[^\w]+/g, '_') + '.xlsx'); }
 function pprint(id) {
   const r = D.Personel.find(x => x.id == id), w = window.open('', '_blank');
   if (!w) return toast('Izinkan pop-up untuk mencetak', 1);
@@ -561,18 +595,21 @@ function bform() {
   <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="bsave()">Upload</button></div>`;
   openM();
 }
+const okView = (title, sub, bad) => `<div class="ok-wrap"><svg class="ok-c" viewBox="0 0 52 52"${bad ? ' style="--ok:#dc2626"' : ''}><circle cx="26" cy="26" r="25"/>${bad ? '<path d="M17 17l18 18M35 17L17 35"/>' : '<path d="M14 27l8 8 16-17"/>'}</svg><h2 class="h2">${title}</h2><p class="sub mt-1">${sub}</p><button class="btn btn-pri w-full justify-center mt-5" onclick="closeM()">Selesai</button></div>`;
 async function bsave() {
   const nama = $('#bpn').value, kat = $('#bkt').value, fs = [...$('#bf').files, ...$('#bc').files];
   if (!nama) return toast('Pilih personel dulu', 1);
   if (!fs.length) return toast('Pilih minimal satu file', 1);
   const posko = (D.Personel.find(r => r.nama == nama) || {}).posko || '';
-  let ok = 0;
-  for (const f of fs) {
-    $('#sv').textContent = 'Mengunggah ' + (ok + 1) + '/' + fs.length + '...';
-    try { await api({ a: 'bup', ...(await prep(f)), personel: nama, posko, kategori: kat }); ok++; } catch (e) { toast(f.name + ': ' + e.message, 1); }
+  let ok = 0; const fail = [];
+  const prog = (i, f) => $('#mb').innerHTML = `<div class="py-6"><h2 class="h2">Mengunggah berkas…</h2><p class="sub mt-1">${esc(f.name)} (${i + 1}/${fs.length})</p><div class="pgb"><i style="width:${Math.round(i / fs.length * 100)}%"></i></div><p class="sub">Jangan tutup halaman ini</p></div>`;
+  for (let i = 0; i < fs.length; i++) {
+    prog(i, fs[i]); await new Promise(r => setTimeout(r, 30)); const bar = $('#mb .pgb i'); if (bar) bar.style.width = Math.round((i + .6) / fs.length * 100) + '%';
+    try { await api({ a: 'bup', ...(await prep(fs[i])), personel: nama, posko, kategori: kat }); ok++; } catch (e) { fail.push(fs[i].name + ': ' + e.message); }
   }
-  if (ok) { await load('Berkas'); bp = nama; bk = ''; }
-  closeM(); berkas(); toast(ok + '/' + fs.length + ' berkas terunggah');
+  if (ok) { try { await load('Berkas'); } catch (e) {} bp = nama; bk = ''; berkas(); }
+  $('#mb').innerHTML = ok ? okView('Upload selesai', `${ok} berkas ${esc(kat)} milik ${esc(nama)} tersimpan${fail.length ? `<br><span style="color:var(--bad)">${fail.length} gagal: ${esc(fail.join('; '))}</span>` : ''}`) : okView('Upload gagal', esc(fail.join('; ')), 1);
+  if (ok && !fail.length) setTimeout(() => { if ($('#mb .ok-wrap')) closeM(); }, 2500);
 }
 
 /* ---------- lampiran tugas ---------- */
