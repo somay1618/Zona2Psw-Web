@@ -182,7 +182,7 @@ const P = {
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const paintIcons = () => document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 20));
 
-let tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = [], bk = '', bp = '';
+let tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = [], bk = '', bp = '', bx = '', homeWarm = 0, homeDone = 0;
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -200,6 +200,13 @@ const IC = { FOLDER: '📁', EXCEL: '📊', PDF: '📕', WORD: '📝', LAINNYA: 
 const lokOf = r => String(r.lokasi || 'BERSAMA').toUpperCase();
 const isLate = r => r.status != 'Selesai' && r.tenggat && String(r.tenggat) < TODAY;
 const lampOf = id => (D.Dokumen || []).filter(d => d.tugas == id);
+const kmOf = id => (D.Komentar || []).filter(k => k.tugas == id);
+const W = {}; // muat data tambahan sekali saja per sesi (hemat server)
+const warm = k => W[k] || (W[k] = (D[k] ? Promise.resolve() : load(k)).catch(() => { delete W[k]; }));
+const dDiff = s => Math.round((Date.parse(s + 'T00:00:00Z') - Date.parse(TODAY + 'T00:00:00Z')) / 864e5);
+const bxInfo = f => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.berlaku || ''))) return null; const d = dDiff(f.berlaku); return { d, st: d < 0 ? 'lewat' : d <= 30 ? 'dekat' : 'aman' }; };
+const bxChip = f => { const i = bxInfo(f); if (!i) return ''; return i.st == 'lewat' ? `<span class="chip c-bad">KEDALUWARSA · ${dmy(f.berlaku)}</span>` : i.st == 'dekat' ? `<span class="chip c-warn">${i.d} HARI LAGI · ${dmy(f.berlaku)}</span>` : `<span class="chip c-ok">BERLAKU S/D ${dmy(f.berlaku)}</span>`; };
+const BLN = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
 
 /* ---------- tema ---------- */
 function setTheme(t) {
@@ -243,12 +250,12 @@ async function boot() {
   $('#um').innerHTML = `<div class="px-3 py-2"><div class="font-semibold">${esc(S.nama)}</div><div class="sub">${esc(S.peran)}${isAdmin() ? '' : ' · ' + esc(myLoks().join(', ') || 'belum ada folder')}</div></div><div style="border-top:1px solid var(--line);margin:4px 0"></div>
     <button class="mi" onclick="umenu();chPw()">${ic('key', 18)} Ganti password</button><button class="mi" onclick="logout()">${ic('logout', 18)} Keluar</button>`;
   setTheme(document.documentElement.dataset.theme);
-  try { await Promise.all(Object.keys(T).filter(canSee).map(load)); } catch (e) { toast(e.message, 1); }
+  try { await Promise.all(Object.keys(T).filter(canSee).map(load).concat(canSee('Tugas') ? [load('Komentar').catch(() => { D.Komentar = []; })] : [])); } catch (e) { toast(e.message, 1); }
   go('Dashboard');
 }
 function umenu() { $('#um').classList.toggle('hidden'); }
 function go(t, o = {}) {
-  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; if (o.loc) loc = o.loc;
+  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; if (o.loc) loc = o.loc;
   nav(); view(); window.scrollTo(0, 0);
 }
 function nav() {
@@ -270,18 +277,21 @@ async function chPw() {
 }
 
 /* ---------- pencarian global ---------- */
+let gsW = 0;
 function gs(v) {
   const box = $('#gsr'); v = v.trim().toLowerCase();
   if (v.length < 2) { box.classList.add('hidden'); return; }
+  if (!gsW) { gsW = 1; Promise.all([hasPers() && warm('Personel'), hasPers() && warm('Berkas'), S.tagihan && warm('Tracker')].filter(Boolean)).then(() => { if ($('#gsi').value.trim().length > 1) gs($('#gsi').value); }); }
   gsRes = [];
-  for (const t of ['Tugas', 'Stok', 'Dokumen', 'Personel', 'Berkas']) (D[t] || []).forEach(r => { if (gsRes.length < 10 && JSON.stringify(r).toLowerCase().includes(v)) gsRes.push([t, r]); });
-  box.innerHTML = gsRes.length ? gsRes.map(([t, r], i) => `<button class="mi" onclick="gsGo(${i})" style="justify-content:space-between"><span class="truncate">${esc(r.judul || r.nama || r.nama_file)}</span><span class="chip c-info">${esc(NL[t])}</span></button>`).join('')
+  for (const t of ['Tugas', 'Stok', 'Dokumen', 'Personel', 'Berkas', 'Tracker']) { let n = 0; (D[t] || []).forEach(r => { if (n < 4 && gsRes.length < 14 && JSON.stringify(r).toLowerCase().includes(v)) { gsRes.push([t, r]); n++; } }); }
+  box.innerHTML = gsRes.length ? gsRes.map(([t, r], i) => `<button class="mi" onclick="gsGo(${i})" style="justify-content:space-between"><span class="truncate">${esc(r.judul || r.nama || r.nama_file || r.periode)}</span><span class="chip c-info">${esc(t == 'Tracker' ? 'Tracker' : NL[t])}</span></button>`).join('')
     : '<p class="sub p-3">Tidak ada hasil.</p>';
   box.classList.remove('hidden');
 }
 function gsGo(i) {
   const [t, r] = gsRes[i], v = $('#gsi').value.trim();
   $('#gsr').classList.add('hidden'); $('#gsi').value = '';
+  if (t == 'Tracker') return go('Tugas', { tv: 'track' });
   go(t, { q: v, loc: t == 'Dokumen' ? lokOf(r) : undefined });
 }
 
@@ -307,6 +317,20 @@ function home() {
     <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm"><span>⚪ Baru <b>${n('Baru')}</b></span><span>🟠 Proses <b>${n('Proses')}</b></span><span>🟢 Selesai <b>${n('Selesai')}</b></span></div>` : '<p class="sub">Belum ada tugas.</p>';
   const rec = docs.slice().sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 6);
   const recHtml = rec.length ? rec.map(d => `<a class="row" href="${esc(d.link)}" target="_blank"><span style="font-size:1.4rem">${IC[d.tipe] || '📄'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(d.nama_file)}</span><span class="sub block">${esc(lokOf(d))} · ${esc(d.tanggal)}</span></span></a>`).join('') : '<p class="sub">Belum ada file.</p>';
+  const mem = homeDone ? '<p class="sub py-4">Belum bisa dimuat. Buka halamannya langsung.</p>' : '<p class="sub py-4">Memuat…</p>';
+  let persCard = '', expCard = '', trCard = '';
+  if (hasPers()) {
+    const LK = myLoks().filter(l => l != 'BERSAMA'), P_ = D.Personel, B_ = D.Berkas;
+    persCard = `<div class="card p-5"><h2 class="h2 mb-2">Personel aktif</h2>${P_ ? LK.map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return `<button class="row" onclick="go('Personel')" style="display:flex"><span class="flex-1 font-semibold">${l}</span><span><b>${on}</b> aktif${a.length - on ? ` <span class="sub">· ${a.length - on} tidak aktif</span>` : ''}</span></button>`; }).join('') : mem}</div>`;
+    const ex = (B_ || []).filter(f => bxInfo(f) && bxInfo(f).st != 'aman').sort((a, b) => String(a.berlaku).localeCompare(String(b.berlaku)));
+    expCard = `<div class="card p-5"><h2 class="h2 mb-2">Berkas akan habis</h2>${!B_ ? mem : ex.length ? ex.slice(0, 5).map(f => `<button class="row" onclick="go('Berkas',{bx:'habis'})"><span class="chip ${bxInfo(f).st == 'lewat' ? 'c-bad' : 'c-warn'}">${bxInfo(f).st == 'lewat' ? 'LEWAT' : bxInfo(f).d + ' HARI'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(f.kategori)} · ${esc(f.personel)}</span><span class="sub block">${dmy(f.berlaku)}</span></span></button>`).join('') + (ex.length > 5 ? `<p class="sub pt-2">+${ex.length - 5} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada berkas yang habis dalam 30 hari. Isi tanggal berlaku di menu Berkas (SIM, sertifikat, dll).</p>'}</div>`;
+  }
+  if (S.tagihan) {
+    const A = D.Tracker, tot = (A || []).reduce((x, r) => x + (Number(r.nilai) || 0), 0);
+    trCard = `<div class="card p-5"><h2 class="h2 mb-2">Tracker tagihan</h2>${!A ? mem : A.length ? `<div class="flex justify-between mb-1"><span class="sub">${A.length} periode</span><b>Rp ${tot.toLocaleString('id-ID')}</b></div>` + A.slice(-4).reverse().map(r => `<button class="row" onclick="go('Tugas',{tv:'track'})"><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(r.periode)}</span><span class="sub block truncate">${esc(r.posisi) || '-'}</span></span><b>${rp(r.nilai)}</b></button>`).join('') : '<p class="sub py-4">Belum ada data tracker.</p>'}</div>`;
+  }
+  const lapCard = canSee('Tugas') ? `<div class="card p-5"><h2 class="h2 mb-1">Laporan bulanan</h2><p class="sub">Rekap tugas, dokumen, berkas, personel${S.tagihan ? ', tracker' : ''}${canSee('Stok') ? ', stok' : ''} satu bulan dalam satu file Excel.</p><button class="btn btn-pri mt-3" onclick="laporanForm()">⬇ Download laporan</button></div>` : '';
+  if (!homeWarm && (hasPers() || S.tagihan)) { homeWarm = 1; Promise.all([hasPers() && warm('Personel'), hasPers() && warm('Berkas'), S.tagihan && warm('Tracker')].filter(Boolean)).then(() => { homeDone = 1; if (cur == 'Dashboard') home(); }); }
   $('#v').innerHTML = `<div class="mb-5"><h1 class="h1">Halo, ${esc(S.nama)} 👋</h1><p class="sub">${dayLong()}</p></div>
   <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
     ${canSee('Tugas') ? kpi('Tugas telat', late.length, 'tugas', late.length ? 'TELAT' : 'AMAN', late.length ? 'c-bad' : 'c-ok', late.length ? 'var(--bad)' : 'var(--ok)', "go('Tugas',{sf:'Telat'})") : ''}
@@ -320,6 +344,7 @@ function home() {
     <div class="card p-5"><h2 class="h2 mb-2">File per lokasi</h2>${perHtml}</div>
     ${canSee('Tugas') ? `<div class="card p-5"><h2 class="h2 mb-3">Status tugas</h2>${stHtml}</div>` : ''}
     <div class="card p-5"><h2 class="h2 mb-2">File terbaru</h2>${recHtml}</div>
+    ${persCard}${expCard}${trCard}${lapCard}
   </div>`;
 }
 
@@ -374,7 +399,7 @@ const lampBtn = id => `<button class="act" onclick="lamp('${id}')">📎 ${lampOf
 function acts(r) {
   const a = [];
   const W = canW(cur);
-  if (cur == 'Tugas') { if (W && r.status != 'Selesai') a.push(`<button class="act ok" onclick="done('${r.id}')">✓ Selesai</button>`); a.push(lampBtn(r.id)); }
+  if (cur == 'Tugas') { if (W && r.status != 'Selesai') a.push(`<button class="act ok" onclick="done('${r.id}')">✓ Selesai</button>`); a.push(lampBtn(r.id)); a.push(kmBtn(r.id)); }
   if (cur == 'Dokumen') a.push(`<a class="act" href="${esc(r.link)}" target="_blank">Buka</a>`); else if (W) a.push(`<button class="act" onclick="openForm('${r.id}')">Ubah</button>`);
   if (W) a.push(`<button class="act bad" onclick="del('${r.id}')">Hapus</button>`);
   return a.join('');
@@ -493,19 +518,24 @@ function zipStore(files) {
 const xesc = s => String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const xcol = i => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
 function pxlsx(rs, name) { xlsxFrom([PF.map(x => x[1])].concat(rs.map(r => PF.map(([k]) => k == 'email' ? (r[k] ?? '') : String(r[k] ?? '').toUpperCase()))), name, 'Data Personel'); }
-function xlsxFrom(rows, name, title) {
-  const n = rows[0].length;
-  const wid = rows[0].map((_, c) => Math.min(45, Math.max(10, ...rows.slice(0, 200).map(r => String(r[c] ?? '').length + 2))));
-  const sd = rows.map((r, i) => `<row r="${i + 1}">` + r.map((v, c) => v === '' ? '' : `<c r="${xcol(c)}${i + 1}" t="inlineStr"${i ? ' s="2"' : ' s="1"'}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`).join('') + '</row>').join('');
+function xlsxFrom(rows, name, title) { xlsxBook([{ title, rows }], name); }
+function xlsxBook(sheets, name) {
   const X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const sheet = X + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${wid.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData><autoFilter ref="A1:${xcol(n - 1)}${rows.length}"/></worksheet>`;
+  const sx = rows => {
+    const n = rows[0].length;
+    const wid = rows[0].map((_, c) => Math.min(45, Math.max(10, ...rows.slice(0, 200).map(r => String(r[c] ?? '').length + 2))));
+    const sd = rows.map((r, i) => `<row r="${i + 1}">` + r.map((v, c) => v === '' ? '' : `<c r="${xcol(c)}${i + 1}" t="inlineStr"${i ? ' s="2"' : ' s="1"'}><is><t xml:space="preserve">${xesc(v)}</t></is></c>`).join('') + '</row>').join('');
+    return X + `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${wid.map((x, i) => `<col min="${i + 1}" max="${i + 1}" width="${x}" customWidth="1"/>`).join('')}</cols><sheetData>${sd}</sheetData><autoFilter ref="A1:${xcol(n - 1)}${rows.length}"/></worksheet>`;
+  };
   const styles = X + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0A5CA8"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD0D5DD"/></left><right style="thin"><color rgb="FFD0D5DD"/></right><top style="thin"><color rgb="FFD0D5DD"/></top><bottom style="thin"><color rgb="FFD0D5DD"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf><xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  const nm = t => String(t).replace(/[\[\]:*?\/\\]/g, ' ').slice(0, 31);
+  const R = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
   const blob = zipStore([
-    ['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
-    ['_rels/.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + xesc(title) + '" sheetId="1" r:id="rId1"/></sheets></workbook>'],
-    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml', styles], ['xl/worksheets/sheet1.xml', sheet]]);
+    ['[Content_Types].xml', X + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + R + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', X + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + R + '"><sheets>' + sheets.map((s, i) => `<sheet name="${xesc(nm(s.title))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${sheets.length + 1}" Type="${R}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', styles], ...sheets.map((s, i) => ['xl/worksheets/sheet' + (i + 1) + '.xml', sx(s.rows)])]);
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click();
 }
 function pdl() {
@@ -577,6 +607,7 @@ async function berkas() {
   const cnt = k => scope.filter(f => f.kategori == k).length;
   $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Berkas Personel</h1><p id="cnt" class="sub"></p></div><div class="hidden md:flex"><button class="btn btn-pri" onclick="bform()">${ic('upload', 18)} Upload berkas</button></div></div>
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">${BK.map(k => `<button data-k="${k}" onclick="bk=bk==this.dataset.k?'':this.dataset.k;berkas()" class="card text-left p-3" style="${bk == k ? 'border:2px solid var(--brand);background:var(--soft)' : ''}"><div style="font-size:1.5rem">${BKI[k]}</div><div class="font-semibold text-sm mt-1">${k}</div><div class="sub">${cnt(k)} file</div></button>`).join('')}</div>
+  ${(() => { const nl = scope.filter(f => bxInfo(f) && bxInfo(f).st == 'lewat').length, nd = scope.filter(f => bxInfo(f) && bxInfo(f).st == 'dekat').length; return nl + nd ? `<button class="card p-3 mb-3 text-left w-full" onclick="bx=bx?'':'habis';berkas()" style="${bx ? 'border:2px solid var(--warn)' : ''}">⚠ <b>${nl}</b> kedaluwarsa · <b>${nd}</b> akan habis dalam 30 hari <span class="sub">— ${bx ? 'klik untuk tampilkan semua' : 'klik untuk tampilkan saja'}</span></button>` : ''; })()}
   <div class="flex flex-wrap gap-2 mb-3"><select class="inp" style="width:auto;max-width:100%" onchange="bp=this.value;berkas()"><option value="">Semua personel</option>${names.map(n => `<option ${bp == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;btb()" placeholder="Cari nama file / personel..." class="inp pl"></div></div>
   <div id="bl" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
   <p class="sub mt-4">File disimpan di Drive (folder personel / lokasi / nama orang) dan tidak dibuat publik. Pratinjau dan unduh dibuka lewat web ini, hanya untuk admin yang login.</p>`;
@@ -584,10 +615,10 @@ async function berkas() {
 }
 function btb() {
   const k = q.toLowerCase();
-  const rs = D.Berkas.filter(f => (!bk || f.kategori == bk) && (!bp || f.personel == bp) && (!k || [f.nama_file, f.personel, f.kategori].join(' ').toLowerCase().includes(k))).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+  const rs = D.Berkas.filter(f => (!bk || f.kategori == bk) && (!bp || f.personel == bp) && (!bx || (bxInfo(f) && bxInfo(f).st != 'aman')) && (!k || [f.nama_file, f.personel, f.kategori].join(' ').toLowerCase().includes(k))).sort((a, b) => bx ? String(a.berlaku).localeCompare(String(b.berlaku)) : String(b.tanggal).localeCompare(String(a.tanggal)));
   $('#cnt').textContent = rs.length + ' berkas' + (bp ? ' · ' + bp : '') + (bk ? ' · ' + bk : '');
-  $('#bl').innerHTML = rs.length ? rs.map(f => `<div class="card p-4"><div class="flex gap-3"><div style="font-size:2rem">${bIcon(f)}</div><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(f.nama_file)}</div><div class="sub truncate">${esc(f.personel)}</div><div class="mt-1"><span class="chip c-info">${esc(f.kategori)}</span> <span class="sub">${esc(f.tanggal)} · ${fsize(f.ukuran)}</span></div></div></div>
-    <div class="mt-3"><button class="act" onclick="bview('${f.id}')">👁 Lihat</button><button class="act" onclick="bdl('${f.id}')">⬇ Unduh</button><a class="act" href="${esc(f.link)}" target="_blank">Drive</a><button class="act bad" onclick="bdel('${f.id}')">Hapus</button></div></div>`).join('')
+  $('#bl').innerHTML = rs.length ? rs.map(f => `<div class="card p-4"><div class="flex gap-3"><div style="font-size:2rem">${bIcon(f)}</div><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(f.nama_file)}</div><div class="sub truncate">${esc(f.personel)}</div><div class="mt-1"><span class="chip c-info">${esc(f.kategori)}</span> <span class="sub">${esc(f.tanggal)} · ${fsize(f.ukuran)}</span></div>${bxChip(f) ? `<div class="mt-1">${bxChip(f)}</div>` : ''}</div></div>
+    <div class="mt-3"><button class="act" onclick="bview('${f.id}')">👁 Lihat</button><button class="act" onclick="bexp('${f.id}')">📅 Berlaku</button><button class="act" onclick="bdl('${f.id}')">⬇ Unduh</button><a class="act" href="${esc(f.link)}" target="_blank">Drive</a><button class="act bad" onclick="bdel('${f.id}')">Hapus</button></div></div>`).join('')
     : '<div class="text-center py-12 sub col-span-full">Belum ada berkas.<br>Klik <b>Upload berkas</b> untuk menambah.</div>';
 }
 async function bview(id) {
@@ -605,6 +636,16 @@ async function bdl(id) {
   try { toast('Menyiapkan ' + f.nama_file + '...'); const r = await api({ a: 'bget', id }); const a = document.createElement('a'); a.href = URL.createObjectURL(b64blob(r.data, r.mime)); a.download = f.nama_file; a.click(); }
   catch (e) { toast(e.message, 1); }
 }
+function bexp(id) {
+  const f = D.Berkas.find(x => x.id == id);
+  $('#mb').innerHTML = `<h2 class="h2">Masa berlaku</h2><p class="sub mb-3">${esc(f.nama_file)}<br>${esc(f.personel)} · ${esc(f.kategori)}</p><label class="lbl">Berlaku sampai</label><input id="bbl" type="date" class="inp" value="${esc(f.berlaku || '')}"><p class="sub mt-2">Isi untuk SIM, sertifikat, dll. Kosongkan jika tidak punya masa berlaku.</p>
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="bexpSave('${id}')">Simpan</button></div>`;
+  openM('', 1);
+}
+async function bexpSave(id) {
+  $('#sv').textContent = 'Menyimpan...';
+  try { await api({ a: 'bexp', id, berlaku: $('#bbl').value }); await load('Berkas'); closeM(); berkas(); toast('Masa berlaku disimpan'); } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
+}
 async function bdel(id) {
   const f = D.Berkas.find(x => x.id == id);
   if (!confirm('Hapus berkas "' + f.nama_file + '"?\nFile di Drive ikut dipindah ke Sampah.')) return;
@@ -615,6 +656,7 @@ function bform() {
   $('#mb').innerHTML = `<h2 class="h2 mb-4">Upload berkas personel</h2><div class="grid gap-3">
     <div><label class="lbl">Personel</label><select id="bpn" class="inp"><option value="">— pilih personel —</option>${[...new Set(act)].map(n => `<option ${bp == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
     <div><label class="lbl">Kategori</label><select id="bkt" class="inp">${BK.map(k => `<option ${(bk || 'KTP') == k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+    <div><label class="lbl">Berlaku sampai (opsional)</label><input id="bbl" type="date" class="inp"><p class="sub mt-1">Isi untuk SIM / sertifikat supaya ada penanda sebelum habis. Berlaku untuk semua file yang diunggah sekaligus.</p></div>
     <div><label class="lbl">Pilih file (foto, PDF, Word, Excel)</label><input id="bf" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" class="inp"></div>
     <div><label class="lbl">atau ambil foto langsung</label><input id="bc" type="file" accept="image/*" capture="environment" class="inp"></div></div>
   <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="bsave()">Upload</button></div>`;
@@ -622,7 +664,7 @@ function bform() {
 }
 const okView = (title, sub, bad) => `<div class="ok-wrap"><svg class="ok-c" viewBox="0 0 52 52"${bad ? ' style="--ok:#dc2626"' : ''}><circle cx="26" cy="26" r="25"/>${bad ? '<path d="M17 17l18 18M35 17L17 35"/>' : '<path d="M14 27l8 8 16-17"/>'}</svg><h2 class="h2">${title}</h2><p class="sub mt-1">${sub}</p><button class="btn btn-pri w-full justify-center mt-5" onclick="closeM()">Selesai</button></div>`;
 async function bsave() {
-  const nama = $('#bpn').value, kat = $('#bkt').value, fs = [...$('#bf').files, ...$('#bc').files];
+  const nama = $('#bpn').value, kat = $('#bkt').value, bl = $('#bbl').value, fs = [...$('#bf').files, ...$('#bc').files];
   if (!nama) return toast('Pilih personel dulu', 1);
   if (!fs.length) return toast('Pilih minimal satu file', 1);
   const posko = (D.Personel.find(r => r.nama == nama) || {}).posko || '';
@@ -630,7 +672,7 @@ async function bsave() {
   const prog = (i, f) => $('#mb').innerHTML = `<div class="py-6"><h2 class="h2">Mengunggah berkas…</h2><p class="sub mt-1">${esc(f.name)} (${i + 1}/${fs.length})</p><div class="pgb"><i style="width:${Math.round(i / fs.length * 100)}%"></i></div><p class="sub">Jangan tutup halaman ini</p></div>`;
   for (let i = 0; i < fs.length; i++) {
     prog(i, fs[i]); await new Promise(r => setTimeout(r, 30)); const bar = $('#mb .pgb i'); if (bar) bar.style.width = Math.round((i + .6) / fs.length * 100) + '%';
-    try { await api({ a: 'bup', ...(await prep(fs[i])), personel: nama, posko, kategori: kat }); ok++; } catch (e) { fail.push(fs[i].name + ': ' + e.message); }
+    try { await api({ a: 'bup', ...(await prep(fs[i])), personel: nama, posko, kategori: kat, berlaku: bl }); ok++; } catch (e) { fail.push(fs[i].name + ': ' + e.message); }
   }
   if (ok) { try { await load('Berkas'); } catch (e) {} bp = nama; bk = ''; berkas(); }
   $('#mb').innerHTML = ok ? okView('Upload selesai', `${ok} berkas ${esc(kat)} milik ${esc(nama)} tersimpan${fail.length ? `<br><span style="color:var(--bad)">${fail.length} gagal: ${esc(fail.join('; '))}</span>` : ''}`) : okView('Upload gagal', esc(fail.join('; ')), 1);
@@ -649,12 +691,27 @@ async function tagihan(id) {
   D.Tagihan = r; q = '';
   const crumbs = r.path.map((p, i) => i == r.path.length - 1 ? `<b>${esc(p.name)}</b>` : `<button class="act" style="margin:0" data-i="${esc(p.id)}" onclick="tagihan(this.dataset.i)">${esc(p.name)}</button>`).join(' <span class="sub">›</span> ');
   $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-3"><div><h1 class="h1">Tagihan</h1><p id="cnt" class="sub"></p></div>
-    <div class="flex gap-2"><button class="btn" onclick="tagihan()">↻ <span class="hidden sm:inline">Muat ulang</span></button><a class="btn" href="${esc(r.link)}" target="_blank">Buka di Drive</a></div></div>
+    <div class="flex gap-2">${S.peran != 'tamu' ? `<button class="btn" onclick="bulanForm()">${ic('plus', 18)} <span class="hidden sm:inline">Folder bulan</span></button>` : ''}<button class="btn" onclick="tagihan()">↻ <span class="hidden sm:inline">Muat ulang</span></button><a class="btn" href="${esc(r.link)}" target="_blank">Buka di Drive</a></div></div>
   <div class="flex flex-wrap items-center gap-1 mb-3 text-sm">${crumbs}</div>
   <div class="relative mb-3"><span class="sicon">${ic('search', 18)}</span><input id="s" oninput="q=this.value;ttb()" placeholder="Cari di folder ini..." class="inp pl"></div>
   <div id="tgf" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-4"></div><div id="tgl" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
   <p class="sub mt-4">Isi folder dibaca langsung dari Drive setiap kali halaman dibuka atau Muat ulang diklik. Pratinjau dan unduh lewat web ini, hanya untuk akun yang diberi izin Tagihan.</p>`;
   ttb();
+}
+function bulanForm() {
+  const y = new Date().getFullYear();
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Buat folder bulan baru</h2><p class="sub mb-4">Membuat folder JANUARI s/d DESEMBER untuk tahun yang dipilih di folder utama Tagihan, masing-masing berisi folder "TAHAP 1". Bulan yang sudah ada dilewati, jadi aman dijalankan ulang.</p>
+  <label class="lbl">Tahun</label><select id="byr" class="inp">${[0, 1, 2, 3, 4, 5].map(i => `<option ${i == 0 ? 'selected' : ''}>${y + i}</option>`).join('')}</select>
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="bulanBuat()">Buat folder</button></div>`;
+  openM();
+}
+async function bulanBuat() {
+  const th = $('#byr').value; $('#sv').textContent = 'Membuat folder... (bisa 10-30 detik)'; $('#sv').disabled = true;
+  try {
+    const r = await api({ a: 'mkbulan', t: 'Tagihan', tahun: th });
+    $('#mb').innerHTML = okView('Folder selesai dibuat', `${r.dibuat.length} folder baru untuk ${th}${r.dilewati.length ? `<br>${r.dilewati.length} bulan sudah ada (dilewati)` : ''}`);
+    if (cur == 'Tagihan') tagihan('');
+  } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Buat folder'; $('#sv').disabled = false; }
 }
 function ttb() {
   const r = D.Tagihan, k = q.toLowerCase(), fo = r.folders.filter(x => !k || x.name.toLowerCase().includes(k)), fi = r.files.filter(x => !k || x.name.toLowerCase().includes(k));
@@ -726,6 +783,72 @@ function trdl() {
   if (!A.length) return toast('Belum ada data untuk didownload', 1);
   xlsxFrom([['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TARGET POSISI SENIN', 'TARGET MASUK VIP', 'PIC']].concat(A.map((r, i) => [String(i + 1), r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), r.pic].map(x => String(x ?? '')))), 'Tracker_Tagihan_' + TODAY + '.xlsx', 'Tracker Tagihan');
 }
+
+/* ---------- laporan bulanan (satu file Excel, beberapa sheet) ---------- */
+function laporanForm() {
+  const now = TODAY.slice(0, 7);
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Laporan bulanan</h2><p class="sub mb-4">Satu file Excel berisi ringkasan, tugas, dokumen, berkas${hasPers() ? ', personel' : ''}${S.tagihan ? ', tracker tagihan' : ''}${canSee('Stok') ? ', stok' : ''} untuk bulan yang dipilih. Isinya hanya data yang boleh Anda lihat.</p>
+  <label class="lbl">Bulan</label><input id="lbl" type="month" class="inp" value="${now}" max="${now}">
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="laporan()">Download</button></div>`;
+  openM();
+}
+async function laporan() {
+  const ym = $('#lbl').value;
+  if (!/^\d{4}-\d{2}$/.test(ym)) return toast('Pilih bulan dulu', 1);
+  $('#sv').textContent = 'Mengambil data terbaru...';
+  try { await Promise.all(['Tugas', 'Dokumen'].concat(canSee('Stok') ? ['Stok'] : [], hasPers() ? ['Personel', 'Berkas'] : [], S.tagihan ? ['Tracker'] : []).map(load)); }
+  catch (e) { toast('Gagal mengambil data: ' + e.message, 1); $('#sv').textContent = 'Download'; return; }
+  const U = v => String(v ?? '').toUpperCase(), S_ = v => String(v ?? ''), inM = d => String(d || '').slice(0, 7) == ym, bln = BLN[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+  const tg = (D.Tugas || []).filter(r => inM(r.tenggat) || (r.status != 'Selesai' && r.tenggat && String(r.tenggat).slice(0, 7) < ym));
+  const tgBulan = tg.filter(r => inM(r.tenggat)), tunda = tg.filter(r => !inM(r.tenggat));
+  const docs = (D.Dokumen || []).filter(r => lokOf(r) != 'PERSONEL' && inM(r.tanggal));
+  const B = D.Berkas || [], bUp = B.filter(f => inM(f.tanggal)), bEx = B.filter(f => bxInfo(f) && bxInfo(f).st != 'aman').sort((a, b) => S_(a.berlaku).localeCompare(S_(b.berlaku)));
+  const sum = [['LAPORAN BULANAN · PT. ANDIKA ENERGINDO · ' + bln, ''], ['Dicetak oleh', S.label || S.nama], ['Tanggal cetak', dmy(TODAY)], ['Cakupan data', isAdmin() ? 'SEMUA FOLDER' : myLoks().join(', ')], ['', '']];
+  const sec = (t, a) => { sum.push([t, '']); a.forEach(x => sum.push(['   ' + x[0], S_(x[1])])); sum.push(['', '']); };
+  sec('TUGAS', [['Tugas dengan tenggat bulan ini', tgBulan.length], ['  - Selesai', tgBulan.filter(r => r.status == 'Selesai').length], ['  - Proses', tgBulan.filter(r => r.status == 'Proses').length], ['  - Baru', tgBulan.filter(r => r.status == 'Baru').length], ['Tertunda dari bulan sebelumnya (belum selesai)', tunda.length]]);
+  sec('DOKUMEN & FOTO', [['File diunggah bulan ini', docs.length]].concat(myLoks().map(l => ['  - ' + l, docs.filter(r => lokOf(r) == l).length])));
+  if (hasPers()) {
+    const P_ = D.Personel || [];
+    sec('PERSONEL (kondisi saat dicetak)', myLoks().filter(l => l != 'BERSAMA').map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return [l, on + ' aktif, ' + (a.length - on) + ' tidak aktif']; }));
+    sec('BERKAS PERSONEL', [['Diunggah bulan ini', bUp.length], ['Kedaluwarsa (per hari ini)', bEx.filter(f => bxInfo(f).st == 'lewat').length], ['Akan habis dalam 30 hari', bEx.filter(f => bxInfo(f).st == 'dekat').length]]);
+  }
+  if (S.tagihan) { const A = D.Tracker || []; sec('TRACKER TAGIHAN', [['Jumlah periode', A.length], ['Total nilai (Rp)', A.reduce((x, r) => x + (Number(r.nilai) || 0), 0).toLocaleString('id-ID')]]); }
+  if (canSee('Stok')) sec('STOK', [['Jumlah barang', (D.Stok || []).length], ['Stok menipis (5 atau kurang)', (D.Stok || []).filter(r => r.stok !== '' && Number(r.stok) <= 5).length]]);
+  const sheets = [{ title: 'Ringkasan', rows: sum }];
+  sheets.push({ title: 'Tugas', rows: [['NO', 'JUDUL', 'PENANGGUNG JAWAB', 'STATUS', 'TENGGAT', 'FOLDER', 'CATATAN', 'KETERANGAN']].concat(tg.sort((a, b) => S_(a.tenggat).localeCompare(S_(b.tenggat))).map((r, i) => [i + 1, U(r.judul), U(r.penanggung_jawab), U(r.status), dmy(r.tenggat), U(r.lokasi), r.catatan, !inM(r.tenggat) ? 'TERTUNDA' : isLate(r) ? 'TELAT' : ''].map(S_))) });
+  sheets.push({ title: 'Dokumen', rows: [['NO', 'NAMA FILE', 'LOKASI', 'TIPE', 'KATEGORI', 'KETERANGAN', 'TANGGAL', 'PENGUNGGAH', 'LINK']].concat(docs.sort((a, b) => S_(a.tanggal).localeCompare(S_(b.tanggal))).map((r, i) => [i + 1, r.nama_file, U(lokOf(r)), r.tipe, r.kategori, r.proyek, dmy(r.tanggal), r.pengunggah, r.link].map(S_))) });
+  if (hasPers()) {
+    sheets.push({ title: 'Berkas Personel', rows: [['NO', 'PERSONEL', 'KATEGORI', 'NAMA FILE', 'TANGGAL UPLOAD', 'BERLAKU S/D', 'PENGUNGGAH']].concat(bUp.sort((a, b) => S_(a.tanggal).localeCompare(S_(b.tanggal))).map((f, i) => [i + 1, U(f.personel), U(f.kategori), f.nama_file, dmy(f.tanggal), f.berlaku ? dmy(f.berlaku) : '', f.pengunggah].map(S_))) });
+    sheets.push({ title: 'Berkas Akan Habis', rows: [['NO', 'PERSONEL', 'KATEGORI', 'NAMA FILE', 'BERLAKU S/D', 'STATUS']].concat(bEx.map((f, i) => [i + 1, U(f.personel), U(f.kategori), f.nama_file, dmy(f.berlaku), bxInfo(f).st == 'lewat' ? 'KEDALUWARSA' : bxInfo(f).d + ' HARI LAGI'].map(S_))) });
+    sheets.push({ title: 'Personel', rows: [['NO', 'NAMA', 'NIP', 'JABATAN', 'UNIT', 'POSKO', 'STATUS KERJA', 'HP']].concat((D.Personel || []).slice().sort((a, b) => S_(a.lokasi).localeCompare(S_(b.lokasi)) || S_(a.nama).localeCompare(S_(b.nama))).map((r, i) => [i + 1, U(r.nama), r.nip, U(r.jabatan), U(r.unit), U(r.posko), r.aktif, r.hp1].map(S_))) });
+  }
+  if (S.tagihan) sheets.push({ title: 'Tracker Tagihan', rows: [['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TARGET POSISI SENIN', 'TARGET MASUK VIP', 'PIC']].concat((D.Tracker || []).map((r, i) => [i + 1, r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), r.pic].map(S_))) });
+  if (canSee('Stok')) sheets.push({ title: 'Stok', rows: [['NO', 'NAMA BARANG', 'KATEGORI', 'STOK', 'SATUAN', 'LOKASI', 'CATATAN']].concat((D.Stok || []).map((r, i) => [i + 1, r.nama, r.kategori, r.stok, r.satuan, r.lokasi, r.catatan].map(S_))) });
+  xlsxBook(sheets, 'Laporan_Bulanan_' + ym + '.xlsx');
+  closeM(); toast('Laporan ' + bln + ' didownload');
+}
+
+/* ---------- diskusi / komentar per tugas ---------- */
+const kmBtn = id => { const k = kmOf(id); return `<button class="act" onclick="diskusi('${id}')">💬 ${k.length}${k.some(x => x.keputusan == 'ya') ? ' ✅' : ''}</button>`; };
+function diskusi(id, draft) {
+  const t = D.Tugas.find(x => x.id == id); if (!t) return;
+  const ks = kmOf(id).slice().sort((a, b) => String(a.waktu).localeCompare(String(b.waktu))), W_ = canW('Tugas');
+  const item = k => `<div class="p-3 mb-2" style="border:1px solid var(--line);border-radius:12px;${k.keputusan == 'ya' ? 'background:var(--soft);border-left:4px solid var(--ok)' : ''}"><div class="flex justify-between gap-2 text-sm"><b>${esc(k.penulis)}</b><span class="sub">${esc(k.waktu)}</span></div>${k.keputusan == 'ya' ? '<div class="chip c-ok mt-1">✅ KEPUTUSAN</div>' : ''}<div class="mt-1" style="white-space:pre-wrap;word-break:break-word">${esc(k.isi)}</div>${W_ ? `<div class="mt-2"><button class="act" onclick="kput('${k.id}','${id}')">${k.keputusan == 'ya' ? 'Batal tandai' : '✅ Tandai keputusan'}</button>${k.milik ? `<button class="act bad" onclick="kdel('${k.id}','${id}')">Hapus</button>` : ''}</div>` : ''}</div>`;
+  $('#mb').innerHTML = `<h2 class="h2">Diskusi tugas</h2><p class="sub mb-3">${esc(t.judul)} · <span class="chip ${({ Baru: 'c-mute', Proses: 'c-warn', Selesai: 'c-ok' })[t.status] || 'c-mute'}">${esc(t.status)}</span></p>
+  <div id="kthr" style="max-height:42vh;overflow-y:auto">${ks.length ? ks.map(item).join('') : '<p class="sub py-4">Belum ada komentar. Mulai diskusi di bawah.</p>'}</div>
+  ${W_ ? `<textarea id="kin" class="inp mt-3" rows="3" placeholder="Tulis komentar / update laporan..." style="min-height:80px">${esc(draft || '')}</textarea><label class="flex items-center gap-2 mt-2 text-sm"><input type="checkbox" id="kdc" style="width:18px;height:18px"> Tandai sebagai <b>keputusan</b> (hasil diskusi yang sudah ditetapkan)</label>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Tutup</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="ksend('${id}')">Kirim</button></div>` : '<button class="btn w-full justify-center mt-3" onclick="closeM()">Tutup</button>'}`;
+  openM(); const th = $('#kthr'); th.scrollTop = th.scrollHeight;
+}
+const kdraft = () => ($('#kin') ? $('#kin').value : '');
+async function ksend(id) {
+  const v = $('#kin').value.trim(); if (!v) return toast('Tulis komentar dulu', 1);
+  $('#sv').textContent = 'Mengirim...';
+  try { await api({ a: 'save', t: 'Komentar', d: { tugas: id, isi: v, keputusan: $('#kdc').checked ? 'ya' : '' } }); await load('Komentar'); diskusi(id); view(); }
+  catch (e) { toast(e.message, 1); $('#sv').textContent = 'Kirim'; }
+}
+async function kput(kid, id) { const d = kdraft(); try { await api({ a: 'kput', t: 'Komentar', id: kid }); await load('Komentar'); diskusi(id, d); view(); } catch (e) { toast(e.message, 1); } }
+async function kdel(kid, id) { if (!confirm('Hapus komentar ini?')) return; const d = kdraft(); try { await api({ a: 'del', t: 'Komentar', id: kid }); await load('Komentar'); diskusi(id, d); view(); } catch (e) { toast(e.message, 1); } }
 
 /* ---------- lampiran tugas ---------- */
 const dl = u => { const m = String(u).match(/\/file\/d\/([^/]+)/); return m ? 'https://drive.google.com/uc?export=download&id=' + m[1] : ''; };
