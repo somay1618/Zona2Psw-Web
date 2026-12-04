@@ -146,7 +146,7 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
         <div id="um" class="hidden card absolute right-0 mt-2 p-2 z-40" style="width:230px"></div>
       </div>
     </header>
-    <main class="p-4 md:p-8 mx-auto" style="padding-bottom:110px;max-width:1150px"><div id="v"></div></main>
+    <main class="p-4 md:p-8 mx-auto" style="padding-bottom:110px;max-width:1150px"><div id="gt"></div><div id="v"></div></main>
   </div>
   <nav id="bn" class="bnav"></nav>
   <div id="fab" class="fab"></div>
@@ -272,18 +272,43 @@ async function boot() {
 }
 function umenu() { $('#um').classList.toggle('hidden'); }
 function go(t, o = {}) {
-  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; pk = o.pk || ''; if (o.loc) loc = o.loc;
+  cur = t; { const g = grpOf(t); if (g) GL[g.id] = t; } q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; pk = o.pk || ''; if (o.loc) loc = o.loc;
   nav(); view(); window.scrollTo(0, 0);
 }
+/* menu digabung: satu menu di sidebar, pilihan halaman lewat tab di atas */
+const GRP = [
+  { id: 'inv', label: 'Inventaris', icon: 'box', m: ['Stok', 'Aset'] },
+  { id: 'adm', label: 'Administrasi', icon: 'card', m: ['Tagihan', 'Berkas', 'Surat'] }
+];
+const TL = { Stok: 'Stok Barang', Aset: 'Kendaraan & Alat', Tagihan: 'Tagihan', Berkas: 'Berkas Personel', Surat: 'Surat Otomatis' };
+const GL = {};
+const grpOf = k => GRP.find(g => g.m.includes(k));
+const grpVis = g => g.m.filter(canSee);
+function navItems(order) {
+  const out = [];
+  order.filter(canSee).forEach(k => {
+    const g = grpOf(k), v = g ? grpVis(g) : [];
+    if (!g || v.length < 2) return out.push({ k, label: NL[k], icon: NI[k], on: k });
+    if (out.some(x => x.g == g.id)) return;
+    out.push({ g: g.id, k: v.includes(GL[g.id]) ? GL[g.id] : v[0], label: g.label, icon: g.icon, members: g.m });
+  });
+  return out;
+}
+const navOn = (it, c) => it.members ? it.members.includes(c) : it.on == c;
 function nav() {
-  const all = ['Dashboard', 'Kalender', 'Tugas', 'Dokumen', 'Stok', 'Aset', 'Personel', 'Berkas', 'Surat', 'Tagihan', 'Catatan', 'Pengguna'].filter(canSee);
-  $('#rn').innerHTML = all.map(k => `<button class="rail-i ${cur == k ? 'on' : ''}" onclick="go('${k}')">${ic(NI[k], 22)}${NL[k]}</button>`).join('');
-  const main = ['Dashboard', 'Tugas', 'Dokumen', 'Stok'].filter(canSee);
-  $('#bn').innerHTML = main.map(k => `<button class="bn ${cur == k ? 'on' : ''}" onclick="go('${k}')">${ic(NI[k], 22)}${NL[k]}</button>`).join('')
-    + `<button class="bn ${main.includes(cur) ? '' : 'on'}" onclick="moreSheet()">${ic('dots', 22)}Lainnya</button>`;
+  const all = navItems(['Dashboard', 'Kalender', 'Tugas', 'Dokumen', 'Stok', 'Aset', 'Personel', 'Berkas', 'Surat', 'Tagihan', 'Catatan', 'Pengguna']);
+  $('#rn').innerHTML = all.map(it => `<button class="rail-i ${navOn(it, cur) ? 'on' : ''}" onclick="go('${it.k}')">${ic(it.icon, 22)}${it.label}</button>`).join('');
+  const main = navItems(['Dashboard', 'Tugas', 'Dokumen', 'Stok', 'Aset']).slice(0, 4);
+  $('#bn').innerHTML = main.map(it => `<button class="bn ${navOn(it, cur) ? 'on' : ''}" onclick="go('${it.k}')">${ic(it.icon, 22)}${it.label}</button>`).join('')
+    + `<button class="bn ${main.some(it => navOn(it, cur)) ? '' : 'on'}" onclick="moreSheet()">${ic('dots', 22)}Lainnya</button>`;
+  const g = grpOf(cur), v = g ? grpVis(g) : [];
+  $('#gt').innerHTML = v.length > 1 ? `<div class="flex gap-2 mb-4 overflow-x-auto pb-1">${v.map(k => `<button class="seg-b ${cur == k ? 'on' : ''}" onclick="go('${k}')">${TL[k]}</button>`).join('')}</div>` : '';
 }
 function moreSheet() {
-  $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${['Kalender', 'Aset', 'Personel', 'Berkas', 'Surat', 'Tagihan', 'Catatan', 'Pengguna'].filter(canSee).map(k => `<button class="btn" onclick="closeM();go('${k}')">${ic(NI[k])} ${({ Personel: 'Data Personel', Berkas: 'Berkas Personel', Tagihan: 'Tagihan', Catatan: 'Catatan Admin', Kalender: 'Kalender', Surat: 'Surat Otomatis' })[k] || T[k].label}</button>`).join('')}
+  const main = navItems(['Dashboard', 'Tugas', 'Dokumen', 'Stok', 'Aset']).slice(0, 4), mk = main.map(it => it.k);
+  const rest = navItems(['Kalender', 'Stok', 'Aset', 'Personel', 'Berkas', 'Surat', 'Tagihan', 'Catatan', 'Pengguna']).filter(it => !mk.includes(it.k) && !(it.members && main.some(m => m.g == it.g)));
+  const lb = { Personel: 'Data Personel', Catatan: 'Catatan Admin', Kalender: 'Kalender' };
+  $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${rest.map(it => `<button class="btn" onclick="closeM();go('${it.k}')">${ic(it.icon)} ${lb[it.k] || it.label}</button>`).join('')}
     <button class="btn" onclick="toggleTheme()">${ic('moon')} Mode terang / gelap</button><button class="btn" onclick="closeM();chPw()">${ic('key')} Ganti password</button><button class="btn" onclick="logout()">${ic('logout')} Keluar</button></div>`;
   openM();
 }
