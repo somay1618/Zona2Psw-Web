@@ -112,7 +112,7 @@ function view() {
 const canSee = k => k != 'Pengguna' || S.peran == 'admin';
 const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const fid = u => (String(u).match(/\/d\/([^/]+)/) || [])[1];
-const IC = { EXCEL: '📊', PDF: '📕', WORD: '📝', LAINNYA: '📄' };
+const IC = { FOLDER: '📁', EXCEL: '📊', PDF: '📕', WORD: '📝', LAINNYA: '📄' };
 const card = d => `<a href="${esc(d.link)}" target="_blank" class="block bg-white border rounded-xl overflow-hidden hover:shadow-md"><div class="aspect-square bg-slate-100 flex items-center justify-center text-4xl">${d.tipe == 'FOTO' && fid(d.link) ? `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${fid(d.link)}&sz=w400" class="w-full h-full object-cover">` : (IC[d.tipe] || '📄')}</div><div class="p-2 text-xs truncate">${esc(d.nama_file)}</div></a>`;
 function cell(r, x) {
   const v = esc(r[x[0]]);
