@@ -39,7 +39,8 @@ const T = {
   Dokumen: { label: 'Dokumen & Foto', ico: '🗂️', ro: 1, cols: [['nama_file','Nama file'],['proyek','Proyek'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] },
   Pengguna: { label: 'Pengguna', ico: '🔑', cols: [['email','Email'],['nama','Nama'],['peran','Peran']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin']],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
-const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'];
+const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA', 'PERSONEL'];
+const locList = () => LOKS.filter(l => l != 'PERSONEL' || S.peran == 'admin');
 let loc = 'TALANG PADANG', gal = true, pj = '';
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
@@ -128,8 +129,8 @@ async function chPw() {
 const lokOf = r => String(r.lokasi || 'BERSAMA').toUpperCase();
 function tabs() {
   const cnt = l => (D.Dokumen || []).filter(r => lokOf(r) == l).length;
-  return `<div class="flex gap-2 mb-2 overflow-x-auto">${LOKS.map(l => `<button onclick="loc='${l}';view()" class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${loc == l ? 'bg-indigo-600 text-white' : 'bg-white border hover:bg-slate-100'}">${l} (${cnt(l)})</button>`).join('')}</div>
-  <p class="text-xs text-slate-500 mb-4">Tulis "Talang Padang" atau "Kota Agung" di nama file, otomatis masuk foldernya. Selain itu masuk BERSAMA.</p>`;
+  return `<div class="flex gap-2 mb-2 overflow-x-auto">${locList().map(l => `<button onclick="loc='${l}';view()" class="px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap ${loc == l ? 'bg-indigo-600 text-white' : 'bg-white border hover:bg-slate-100'}">${l} (${cnt(l)})</button>`).join('')}</div>
+  <p class="text-xs text-slate-500 mb-4">Tulis "Talang Padang" atau "Kota Agung" di nama file, otomatis masuk foldernya. Selain itu masuk BERSAMA. Tab PERSONEL (khusus admin): semua upload di tab ini masuk folder data personel dan tetap privat.</p>`;
 }
 const lampOf = id => (D.Dokumen || []).filter(d => d.tugas == id);
 const lampBtn = id => `<button onclick="lamp('${id}')" class="text-slate-700 mr-3">📎 ${lampOf(id).length}</button>`;
@@ -232,7 +233,7 @@ function prep(f) {
 async function upload(files) {
   const p = $('#pr').value.trim(), k = $('#kt').value;
   for (const f of files) {
-    try { toast('Mengunggah ' + f.name + '...'); const r = await api({ a: 'up', ...(await prep(f)), proyek: p, kategori: k }); loc = r.lokasi; toast('Tersimpan di ' + r.lokasi); }
+    try { toast('Mengunggah ' + f.name + '...'); const r = await api({ a: 'up', ...(await prep(f)), proyek: p, kategori: k, lokasi: loc == 'PERSONEL' ? 'PERSONEL' : '' }); loc = r.lokasi; toast('Tersimpan di ' + r.lokasi); }
     catch (e) { toast(e.message, 1); }
   }
   await load('Dokumen'); view(); toast('Upload selesai');
