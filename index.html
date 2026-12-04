@@ -63,6 +63,9 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .kunit{font-size:.85rem;color:var(--mute)}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;font-size:.82rem;font-weight:600;color:var(--brand)}
 .tile:hover{background:var(--soft)}
+.pin{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border-top:4px solid var(--c,var(--brand));text-align:left;cursor:pointer;color:var(--ink);transition:transform .15s,box-shadow .15s}
+.pin:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(10,42,94,.12)}
+.pin .pi{color:var(--c,var(--brand))}.pin b{font-size:.95rem}.pin span.sub{font-size:.78rem;line-height:1.25}
 .chip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
 .c-ok{background:#dcfce7;color:#166534}.c-bad{background:#fee2e2;color:#991b1b}.c-warn{background:#fef3c7;color:#92400e}.c-info{background:#dbeafe;color:#1e40af}.c-mute{background:#e2e8f0;color:#334155}
 [data-theme=dark] .c-ok{background:#12351f;color:#7ee2a0}[data-theme=dark] .c-bad{background:#3d1519;color:#ff9aa2}[data-theme=dark] .c-warn{background:#3a2c0b;color:#fbd27a}[data-theme=dark] .c-info{background:#14305e;color:#9cc2ff}[data-theme=dark] .c-mute{background:#22314d;color:#cbd5e1}
@@ -311,6 +314,32 @@ function gsGo(i) {
 
 /* ---------- beranda ---------- */
 const dayLong = () => new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' });
+const PIN = {
+  Tugas: ['Pantau dan buat tugas', '#f59e0b'], Dokumen: ['Foto dan file lapangan', '#0a5cc2'], Kalender: ['Agenda, tenggat, jatuh tempo', '#8b5cf6'],
+  Personel: ['Data karyawan', '#0891b2'], Berkas: ['SIM, sertifikat, KTP', '#16a34a'], Surat: ['Surat tugas dan keterangan', '#db2777'],
+  Tagihan: ['Folder dan tracker tagihan', '#dc2626'], Stok: ['Barang dan sisa stok', '#ea580c'], Aset: ['Kendaraan dan alat', '#475569'], Catatan: ['Catatan khusus admin', '#ca8a04']
+};
+const pinKey = () => 'z_pin_' + String(S.nama || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const pinOpts = () => Object.keys(PIN).filter(canSee);
+function pinGet() {
+  const ok = pinOpts();
+  try { const v = JSON.parse(localStorage.getItem(pinKey()) || 'null'); if (Array.isArray(v)) { const f = v.filter(k => ok.includes(k)); if (f.length) return f.slice(0, 6); } } catch (e) {}
+  return ['Tugas', 'Dokumen', 'Kalender', 'Personel', 'Tagihan', 'Stok'].filter(k => ok.includes(k)).slice(0, 6);
+}
+function pinForm() {
+  const on = pinGet();
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Atur pintasan</h2><p class="sub mb-3">Pilih maksimal 6 menu yang tampil di Beranda. Pengaturan ini hanya berlaku di perangkat ini.</p>
+  <div class="grid gap-2">${pinOpts().map(k => `<label class="row" style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" class="pinck" value="${k}" ${on.includes(k) ? 'checked' : ''} onchange="pinLimit(this)"> ${ic(NI[k], 20)} <span class="font-semibold">${NL[k]}</span></label>`).join('')}</div>
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button class="btn btn-pri flex-1 justify-center" onclick="pinSave()">Simpan</button></div>`;
+  openM();
+}
+function pinLimit(el) { if ([...document.querySelectorAll('.pinck:checked')].length > 6) { el.checked = false; toast('Maksimal 6 pintasan', 1); } }
+function pinSave() {
+  const v = [...document.querySelectorAll('.pinck:checked')].map(e => e.value);
+  if (!v.length) return toast('Pilih minimal 1 menu', 1);
+  try { localStorage.setItem(pinKey(), JSON.stringify(v)); } catch (e) {}
+  closeM(); if (cur == 'Dashboard') home();
+}
 function home() {
   const open = (D.Tugas || []).filter(r => r.status != 'Selesai'), late = open.filter(isLate), today = open.filter(r => r.tenggat == TODAY);
   const low = (D.Stok || []).filter(r => r.stok !== '' && Number(r.stok) <= 5);
@@ -335,9 +364,9 @@ function home() {
   let persCard = '', expCard = '', trCard = '', evCard = '';
   if (hasPers()) {
     const LK = myLoks().filter(l => l != 'BERSAMA'), P_ = D.Personel, B_ = D.Berkas;
-    persCard = `<div class="card p-5"><h2 class="h2 mb-2">Personel aktif</h2>${P_ && B_ ? (() => { const bm = bmap(), n = P_.filter(r => r.aktif != 'TIDAK AKTIF' && bLeng(r, bm).miss.length).length; return n ? `<button class="row" onclick="pa='AKTIF';ps='';go('Personel',{pk:'1'})" style="display:flex"><span class="flex-1" style="color:var(--warn)">📎 <b>${n}</b> personel aktif berkasnya belum lengkap</span><span class="sub">Lihat ›</span></button>` : ''; })() : ''}${P_ ? LK.map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return `<button class="row" onclick="go('Personel')" style="display:flex"><span class="flex-1 font-semibold">${l}</span><span><b>${on}</b> aktif${a.length - on ? ` <span class="sub">· ${a.length - on} tidak aktif</span>` : ''}</span></button>`; }).join('') : mem}</div>`;
+    persCard = `<div class="card p-5"><h2 class="h2 mb-2">Personel aktif</h2>${P_ && B_ ? (() => { const bm = bmap(), n = P_.filter(r => r.aktif != 'TIDAK AKTIF' && bLeng(r, bm).miss.length).length; return n ? `<button class="row" onclick="pa='AKTIF';ps='';go('Personel',{pk:'1'})" style="display:flex"><span class="flex-1" style="color:var(--warn)">📎 <b>${n}</b> personel aktif berkasnya belum lengkap</span><span class="sub">Lihat ›</span></button>` : ''; })() : ''}${P_ ? LK.map(l => { const a = P_.filter(r => r.lokasi == l), act = a.filter(r => r.aktif != 'TIDAK AKTIF'), on = new Set(act.map(r => nkey(r.nama))).size, off = a.length - act.length; return `<button class="row" onclick="go('Personel')" style="display:flex"><span class="flex-1 font-semibold">${l}</span><span><b>${on}</b> aktif${off ? ` <span class="sub">· ${off} tidak aktif</span>` : ''}</span></button>`; }).join('') : mem}</div>`;
     const EV = P_ ? persEvents() : [];
-    evCard = `<div class="card p-5"><h2 class="h2 mb-2">Ulang tahun &amp; masa kerja</h2>${!P_ ? mem : EV.length ? EV.slice(0, 8).map(e => { const hr = e.days == 0 ? 'HARI INI' : e.days < 0 ? -e.days + ' HARI LALU' : e.days + ' HARI LAGI'; return `<div class="row"><span style="font-size:1.4rem">${e.tipe == 'ultah' ? '🎂' : '🏅'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(e.r.nama)}</span><span class="sub block">${e.tipe == 'ultah' ? 'Ulang tahun ke-' + e.n : e.n + ' tahun bekerja'} · ${e.tgl}</span></span><span class="chip ${e.days <= 0 ? 'c-ok' : 'c-info'}">${hr}</span>${e.tipe == 'ultah' && e.r.hp1 ? `<a class="act ok" style="margin:0 0 0 6px" target="_blank" href="${waHref(e.r.hp1)}?text=${encodeURIComponent('Selamat ulang tahun, ' + e.r.nama + '! Semoga sehat dan sukses selalu. - PT. ANDIKA ENERGINDO')}">WA</a>` : ''}</div>`; }).join('') + (EV.length > 8 ? `<p class="sub pt-2">+${EV.length - 8} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada ulang tahun (14 hari) atau peringatan masa kerja (30 hari) dalam waktu dekat.</p>'}</div>`;
+    evCard = `<div class="card p-5"><h2 class="h2 mb-2">Ulang tahun &amp; masa kerja</h2>${!P_ ? mem : EV.length ? EV.slice(0, 8).map(e => { const hr = e.days == 0 ? 'HARI INI' : e.days < 0 ? -e.days + ' HARI LALU' : e.days + ' HARI LAGI'; return `<div class="row"><span style="font-size:1.4rem">${e.tipe == 'ultah' ? '🎂' : '🏅'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(String(e.r.nama).trim().toUpperCase())}</span><span class="sub block">${e.tipe == 'ultah' ? 'Ulang tahun ke-' + e.n : e.n + ' tahun bekerja'} · ${e.tgl}</span></span><span class="chip ${e.days <= 0 ? 'c-ok' : 'c-info'}">${hr}</span>${e.tipe == 'ultah' && e.r.hp1 ? `<a class="act ok" style="margin:0 0 0 6px" target="_blank" href="${waHref(e.r.hp1)}?text=${encodeURIComponent('Selamat ulang tahun, ' + String(e.r.nama).trim() + '! Semoga sehat dan sukses selalu. - PT. ANDIKA ENERGINDO')}">WA</a>` : ''}</div>`; }).join('') + (EV.length > 8 ? `<p class="sub pt-2">+${EV.length - 8} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada ulang tahun (14 hari) atau peringatan masa kerja (30 hari) dalam waktu dekat.</p>'}</div>`;
     const ex = (B_ || []).filter(f => bxInfo(f) && bxInfo(f).st != 'aman').sort((a, b) => String(a.berlaku).localeCompare(String(b.berlaku)));
     expCard = `<div class="card p-5"><h2 class="h2 mb-2">Berkas akan habis</h2>${!B_ ? mem : ex.length ? ex.slice(0, 5).map(f => `<button class="row" onclick="go('Berkas',{bx:'habis'})"><span class="chip ${bxInfo(f).st == 'lewat' ? 'c-bad' : 'c-warn'}">${bxInfo(f).st == 'lewat' ? 'LEWAT' : bxInfo(f).d + ' HARI'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(f.kategori)} · ${esc(f.personel)}</span><span class="sub block">${dmy(f.berlaku)}</span></span></button>`).join('') + (ex.length > 5 ? `<p class="sub pt-2">+${ex.length - 5} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada berkas yang habis dalam 30 hari. Isi tanggal berlaku di menu Berkas (SIM, sertifikat, dll).</p>'}</div>`;
   }
@@ -345,6 +374,8 @@ function home() {
     const A = D.Tracker, tot = (A || []).reduce((x, r) => x + (Number(r.nilai) || 0), 0);
     trCard = `<div class="card p-5"><h2 class="h2 mb-2">Tracker tagihan</h2>${!A ? mem : A.length ? `<div class="flex justify-between mb-1"><span class="sub">${A.length} periode</span><b>Rp ${tot.toLocaleString('id-ID')}</b></div>` + A.slice(-4).reverse().map(r => `<button class="row" onclick="go('Tugas',{tv:'track'})"><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(r.periode)}</span><span class="sub block truncate">${esc(r.posisi) || '-'}</span></span><b>${rp(r.nilai)}</b></button>`).join('') : '<p class="sub py-4">Belum ada data tracker.</p>'}</div>`;
   }
+  const pins = pinGet(), pinCard = pinOpts().length > 1 ? `<div class="mb-4"><div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Pintasan</h2><button class="act" style="margin:0" onclick="pinForm()">Atur</button></div>
+    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">${pins.map(k => `<button class="card pin" style="--c:${PIN[k][1]}" onclick="go('${k}')"><span class="pi">${ic(NI[k], 26)}</span><b>${NL[k]}</b><span class="sub">${PIN[k][0]}</span></button>`).join('')}</div></div>` : '';
   let tdCard = '';
   if (canSee('Tugas')) {
     const TD = D.Tenggat || [], W_ = canW('Tugas'), open_ = TD.filter(r => r.status != 'Selesai').sort((a, b) => String(a.tenggat || '9').localeCompare(String(b.tenggat || '9'))), dn = TD.length - open_.length;
@@ -368,6 +399,7 @@ function home() {
   if (!homeWarm && (hasPers() || S.tagihan)) { homeWarm = 1; Promise.all([hasPers() && warm('Personel'), hasPers() && warm('Berkas'), S.tagihan && warm('Tracker')].filter(Boolean)).then(() => { homeDone = 1; if (cur == 'Dashboard') home(); }); }
   $('#v').innerHTML = `<div class="mb-5"><h1 class="h1">Halo, ${esc(S.nama)} 👋</h1><p class="sub">${dayLong()}</p></div>
   ${tdCard}
+  ${pinCard}
   <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
     ${canSee('Tugas') ? kpi('Tugas telat', late.length, 'tugas', late.length ? 'TELAT' : 'AMAN', late.length ? 'c-bad' : 'c-ok', late.length ? 'var(--bad)' : 'var(--ok)', "go('Tugas',{sf:'Telat'})") : ''}
     ${canSee('Tugas') ? kpi('Tugas berjalan', open.length, 'tugas', today.length ? today.length + ' HARI INI' : 'BERJALAN', 'c-warn', 'var(--warn)', "go('Tugas')") : ''}
@@ -516,14 +548,16 @@ async function personel() {
 }
 const achip = r => `<span class="chip ${r.aktif == 'AKTIF' ? 'c-ok' : 'c-mute'}">${r.aktif == 'AKTIF' ? 'AKTIF' : 'TIDAK AKTIF'}</span>`;
 function ptb() {
-  const rs = pfilter(), ids = rs.map(r => r.id), bm = bmap();
+  const rs = pfilter(), ids = rs.map(r => r.id), bm = bmap(), cnt_ = {};
+  (D.Personel || []).forEach(r => { const k = nkey(r.nama); cnt_[k] = (cnt_[k] || 0) + 1; });
+  const dobel = r => cnt_[nkey(r.nama)] > 1 ? ' <span class="chip c-warn" title="Nama ini muncul lebih dari sekali di data (mungkin form terkirim dua kali). Nonaktifkan salah satunya.">DOBEL</span>' : '';
   const bch = r => { if (!D.Berkas) return ''; const L = bLeng(r, bm); return L.miss.length ? `<span class="chip c-warn" title="Kurang: ${esc(L.miss.join(', '))}">${L.n}/${BWAJIB.length}</span>` : '<span class="chip c-ok">LENGKAP</span>'; };
   const bkur = r => { if (!D.Berkas) return ''; const L = bLeng(r, bm); return L.miss.length ? `<div class="sub mt-1" style="color:var(--warn)">Berkas kurang: ${esc(L.miss.join(', '))}</div>` : ''; };
   $('#cnt').textContent = rs.length + ' orang';
   const empty = '<div class="text-center py-12 sub col-span-full">Tidak ada data yang cocok.</div>';
   const cb = r => `<input type="checkbox" ${psel.has(r.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="ptog('${r.id}',this.checked)" aria-label="Pilih ${esc(r.nama)}" style="width:18px;height:18px">`;
-  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td onclick="event.stopPropagation()">${cb(r)}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.nip)}</td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${bch(r)}</td><td>${achip(r)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="10">${empty}</td></tr>`;
-  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex items-start gap-3"><div onclick="event.stopPropagation()" style="padding-top:2px">${cb(r)}</div><div class="flex-1 min-w-0"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}${r.nip ? ' · NIP ' + esc(r.nip) : ''}</div><div class="mt-1">${achip(r)} ${bch(r)}</div>${bkur(r)}</div></div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td onclick="event.stopPropagation()">${cb(r)}</td><td><b>${esc(r.nama)}</b>${dobel(r)}</td><td>${esc(r.nip)}</td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${bch(r)}</td><td>${achip(r)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="10">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex items-start gap-3"><div onclick="event.stopPropagation()" style="padding-top:2px">${cb(r)}</div><div class="flex-1 min-w-0"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}${dobel(r)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}${r.nip ? ' · NIP ' + esc(r.nip) : ''}</div><div class="mt-1">${achip(r)} ${bch(r)}</div>${bkur(r)}</div></div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
   const all = $('#pall'); if (all) all.checked = ids.length > 0 && ids.every(i => psel.has(i));
   pbar();
 }
@@ -629,7 +663,7 @@ function parseTgl(v) {
 }
 function persEvents() {
   const ev = [], [ty, tm, td] = TODAY.split('-').map(Number), t0 = Date.UTC(ty, tm - 1, td);
-  (D.Personel || []).filter(r => r.aktif != 'TIDAK AKTIF').forEach(r => {
+  uniqPers().forEach(r => {
     const add = (tipe, src, win) => { const P_ = parseTgl(src); if (!P_) return; let t = Date.UTC(ty, P_[1] - 1, P_[2]); if (t < t0 - 3 * 864e5) t = Date.UTC(ty + 1, P_[1] - 1, P_[2]); const days = Math.round((t - t0) / 864e5), n = new Date(t).getUTCFullYear() - P_[0]; if (days <= win && n >= 1) ev.push({ tipe, r, days, n, tgl: String(P_[2]).padStart(2, '0') + '/' + String(P_[1]).padStart(2, '0') }); };
     add('ultah', r.tgl_lahir, 14); add('kerja', r.tgl_masuk, 30);
   });
@@ -881,17 +915,20 @@ async function cadang() {
 /* ---------- kalender gabungan ---------- */
 const EVT = { tugas: ['Tugas', '#0b57c4'], tagihan: ['Tagihan', '#dc2626'], berkas: ['Berkas habis', '#d97706'], aset: ['Kendaraan & alat', '#475569'], ultah: ['Ulang tahun', '#db2777'], kerja: ['Masa kerja', '#7c3aed'], agenda: ['Agenda', '#16a34a'] };
 const pad2 = n => String(n).padStart(2, '0');
+const nkey = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// personel aktif tanpa nama dobel (form kadang terkirim dua kali): baris terakhir yang dipakai
+const uniqPers = () => { const m = new Map(); (D.Personel || []).filter(r => r.aktif != 'TIDAK AKTIF').forEach(r => m.set(nkey(r.nama), r)); return [...m.values()]; };
 const addDay = d => new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
 let cal = { y: +TODAY.slice(0, 4), m: +TODAY.slice(5, 7) }, calSel = TODAY, calOff = new Set(), calList = [], calWarm = 0;
 function calEvents(from, to) {
-  const ev = [], inR = d => d && d >= from && d <= to, add = (d, t, title, sub, ref) => ev.push({ d, t, title: String(title || ''), sub: sub || '', ref });
+  const ev = [], inR = d => d && d >= from && d <= to, add = (d, t, title, sub, ref) => ev.push({ d, t, title: String(title || '').trim().toUpperCase(), sub: sub || '', ref });
   const dd = v => String(v || '').slice(0, 10);
   (D.Tugas || []).forEach(r => { if (r.status != 'Selesai' && inR(dd(r.tenggat))) add(dd(r.tenggat), 'tugas', r.judul, 'Tenggat tugas' + (r.penanggung_jawab ? ' · ' + r.penanggung_jawab : '')); });
   (D.Tenggat || []).forEach(r => { if (r.status != 'Selesai' && inR(dd(r.tenggat))) add(dd(r.tenggat), 'tagihan', r.nama, 'Tenggat tagihan' + (r.dokumen ? ' · ' + r.dokumen : '')); });
   (D.Berkas || []).forEach(f => { if (inR(dd(f.berlaku))) add(dd(f.berlaku), 'berkas', f.kategori + ' · ' + f.personel, 'Masa berlaku berkas habis'); });
   (D.Aset || []).forEach(a => [['pajak', 'Pajak / STNK'], ['kir', 'KIR / kalibrasi'], ['servis', 'Servis']].forEach(([k, l]) => { if (inR(dd(a[k]))) add(dd(a[k]), 'aset', a.nama + (a.nomor ? ' (' + a.nomor + ')' : ''), l + ' jatuh tempo'); }));
   (D.Agenda || []).forEach(a => { const st = dd(a.tanggal), en = dd(a.akhir) || st; if (!st || en < from || st > to) return; let d = st < from ? from : st; const last = en > to ? to : en; for (let n = 0; d <= last && n < 62; n++) { add(d, 'agenda', a.judul, a.catatan || '', a.id); d = addDay(d); } });
-  (D.Personel || []).filter(r => r.aktif != 'TIDAK AKTIF').forEach(r => [['ultah', r.tgl_lahir], ['kerja', r.tgl_masuk]].forEach(([tp, src]) => { const P_ = parseTgl(src); if (!P_) return; for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) { const n = y - P_[0], d = y + '-' + pad2(P_[1]) + '-' + pad2(P_[2]); if (n >= 1 && inR(d)) add(d, tp, r.nama, tp == 'ultah' ? 'Ulang tahun ke-' + n : n + ' tahun bekerja'); } }));
+  uniqPers().forEach(r => [['ultah', r.tgl_lahir], ['kerja', r.tgl_masuk]].forEach(([tp, src]) => { const P_ = parseTgl(src); if (!P_) return; for (let y = +from.slice(0, 4); y <= +to.slice(0, 4); y++) { const n = y - P_[0], d = y + '-' + pad2(P_[1]) + '-' + pad2(P_[2]); if (n >= 1 && inR(d)) add(d, tp, r.nama, tp == 'ultah' ? 'Ulang tahun ke-' + n : n + ' tahun bekerja'); } }));
   return ev;
 }
 function kalender() {
