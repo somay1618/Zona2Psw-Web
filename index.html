@@ -21,7 +21,7 @@
   <aside class="md:w-60 bg-slate-900 text-slate-300 flex md:flex-col md:min-h-screen shrink-0">
     <div class="hidden md:block px-5 py-5 text-white font-bold text-lg">Zona2Psw</div>
     <nav id="nav" class="flex md:flex-col gap-1 p-2 overflow-x-auto flex-1"></nav>
-    <div class="hidden md:block p-4 border-t border-slate-800 text-sm"><div id="who" class="text-white font-medium"></div><button onclick="logout()" class="text-slate-400 hover:text-white text-xs mt-1">Keluar</button></div>
+    <div class="hidden md:block p-4 border-t border-slate-800 text-sm"><div id="who" class="text-white font-medium"></div><div class="mt-1 flex gap-3 text-xs text-slate-400"><button onclick="chPw()" class="hover:text-white">Ganti password</button><button onclick="logout()" class="hover:text-white">Keluar</button></div></div>
     <button onclick="logout()" class="md:hidden px-3 text-xs">Keluar</button>
   </aside>
   <main class="flex-1 p-4 md:p-8 min-w-0"><div id="v"></div></main>
@@ -36,10 +36,11 @@ const T = {
   Stok: { label: 'Stok Barang', ico: '📦', cols: [['nama','Nama barang'],['kategori','Kategori'],['stok','Stok','number'],['satuan','Satuan'],['lokasi','Lokasi'],['catatan','Catatan']] },
   Pelanggan: { label: 'Pelanggan', ico: '👥', cols: [['nama','Nama'],['id_pln','ID Pelanggan PLN'],['telepon','Telepon'],['alamat','Alamat'],['catatan','Catatan']] },
   Tugas: { label: 'Tugas & Laporan', ico: '✅', cols: [['judul','Judul'],['penanggung_jawab','Penanggung jawab'],['status','Status','select',['Baru','Proses','Selesai']],['tenggat','Tenggat','date'],['catatan','Catatan']] },
-  Dokumen: { label: 'Dokumen & Foto', ico: '🗂️', ro: 1, cols: [['nama_file','Nama file'],['proyek','Proyek'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] }
+  Dokumen: { label: 'Dokumen & Foto', ico: '🗂️', ro: 1, cols: [['nama_file','Nama file'],['proyek','Proyek'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] },
+  Pengguna: { label: 'Pengguna', ico: '🔑', cols: [['email','Email'],['nama','Nama'],['peran','Peran']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin']],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
 const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'];
-let loc = 'TALANG PADANG';
+let loc = 'TALANG PADANG', gal = true, pj = '';
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -69,11 +70,11 @@ async function load(n) { D[n] = (await api({ a: 'list', t: n })).data; }
 async function boot() {
   $('#login').classList.add('hidden'); $('#app').classList.remove('hidden');
   $('#who').textContent = S.nama + ' (' + S.peran + ')';
-  try { await Promise.all(Object.keys(T).map(load)); } catch (e) { toast(e.message, 1); }
+  try { await Promise.all(Object.keys(T).filter(canSee).map(load)); } catch (e) { toast(e.message, 1); }
   nav(); view();
 }
 function nav() {
-  const items = [['Dashboard','🏠','Dashboard']].concat(Object.keys(T).map(k => [k, T[k].ico, T[k].label]));
+  const items = [['Dashboard','🏠','Dashboard']].concat(Object.keys(T).filter(canSee).map(k => [k, T[k].ico, T[k].label]));
   $('#nav').innerHTML = items.map(([k, i, l]) => `<button onclick="cur='${k}';q='';nav();view()" class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm whitespace-nowrap text-left ${cur == k ? 'bg-indigo-600 text-white' : 'hover:bg-slate-800'}"><span>${i}</span>${l}</button>`).join('');
 }
 function view() {
@@ -93,15 +94,36 @@ function view() {
   let bar = `<input id="s" value="${esc(q)}" oninput="q=this.value;tb()" placeholder="Cari..." class="border rounded-lg px-3 py-2 text-sm flex-1 min-w-40">`;
   if (c.ro) {
     bar += `<input id="pr" placeholder="Keterangan (opsional)" class="border rounded-lg px-3 py-2 text-sm w-48"><select id="kt" class="border rounded-lg px-2 py-2 text-sm">${['Foto','Dokumen','PLN','Lainnya'].map(x => `<option>${x}</option>`).join('')}</select>
-    <label class="${pri} cursor-pointer">⬆ Upload ke Drive<input type="file" multiple class="hidden" onchange="upload(this.files);this.value=''"></label>`;
+    <label class="${pri} cursor-pointer">⬆ Upload ke Drive<input type="file" multiple class="hidden" onchange="upload(this.files);this.value=''"></label>
+    <label class="${sec} cursor-pointer">📷 Kamera<input type="file" accept="image/*" capture="environment" class="hidden" onchange="upload(this.files);this.value=''"></label>
+    <button onclick="gal=!gal;view()" class="${sec}">${gal ? '☰ Tabel' : '🖼 Galeri'}</button>`;
   } else {
     bar += `<button onclick="openForm()" class="${pri}">+ Tambah</button>
     <label class="${sec} cursor-pointer">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`;
   }
+  if (n == 'Tugas') bar += pjSel();
+  if (n == 'Pengguna') bar = bar.replace(/<label[\s\S]*?<\/label>/, '');
   bar += `<button onclick="exp()" class="${sec}">Export CSV</button>`;
   $('#v').innerHTML = `<h1 class="text-2xl font-bold mb-4">${c.label}</h1>${c.ro ? tabs() : ''}<div class="flex flex-wrap gap-2 mb-4">${bar}</div>
-  <div class="bg-white border rounded-2xl overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500"><tr>${c.cols.map(x => `<th class="px-4 py-3 font-medium">${x[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb" class="divide-y"></tbody></table></div>`;
+  <div id="gl" class="${c.ro && gal ? '' : 'hidden'} grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div><div class="${c.ro && gal ? 'hidden' : ''} bg-white border rounded-2xl overflow-x-auto"><table class="w-full text-sm text-left"><thead class="bg-slate-50 text-slate-500"><tr>${c.cols.map(x => `<th class="px-4 py-3 font-medium">${x[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb" class="divide-y"></tbody></table></div>`;
   tb();
+}
+const canSee = k => k != 'Pengguna' || S.peran == 'admin';
+const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+const fid = u => (String(u).match(/\/d\/([^/]+)/) || [])[1];
+const IC = { EXCEL: '📊', PDF: '📕', WORD: '📝', LAINNYA: '📄' };
+const card = d => `<a href="${esc(d.link)}" target="_blank" class="block bg-white border rounded-xl overflow-hidden hover:shadow-md"><div class="aspect-square bg-slate-100 flex items-center justify-center text-4xl">${d.tipe == 'FOTO' && fid(d.link) ? `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${fid(d.link)}&sz=w400" class="w-full h-full object-cover">` : (IC[d.tipe] || '📄')}</div><div class="p-2 text-xs truncate">${esc(d.nama_file)}</div></a>`;
+function cell(r, x) {
+  const v = esc(r[x[0]]);
+  if (x[0] == 'status') return `<span class="px-2 py-0.5 rounded-full text-xs font-medium ${({ Baru: 'bg-slate-100 text-slate-700', Proses: 'bg-amber-100 text-amber-800', Selesai: 'bg-emerald-100 text-emerald-800' })[r.status] || ''}">${v}</span>`;
+  if (x[0] == 'tenggat' && v && r.status != 'Selesai' && v < TODAY) return `<span class="text-rose-600 font-semibold">${v} ⚠</span>`;
+  return v;
+}
+const pjSel = () => `<select onchange="pj=this.value;tb()" class="border rounded-lg px-2 py-2 text-sm"><option value="">Semua PJ</option>${[...new Set((D.Tugas || []).map(r => r.penanggung_jawab).filter(Boolean))].map(p => `<option ${pj == p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
+async function chPw() {
+  const o = prompt('Password lama'), n = o && prompt('Password baru (minimal 6 karakter)');
+  if (!o || !n) return;
+  try { await api({ a: 'pw', old: o, new: n }); toast('Password berhasil diganti'); } catch (e) { toast(e.message, 1); }
 }
 const lokOf = r => String(r.lokasi || 'BERSAMA').toUpperCase();
 function tabs() {
@@ -128,14 +150,15 @@ async function attach(id, files) {
 }
 function tb() {
   const n = cur, c = T[n], k = q.toLowerCase();
-  const rs = (D[n] || []).filter(r => (n != 'Dokumen' || lokOf(r) == loc) && JSON.stringify(r).toLowerCase().includes(k));
-  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr class="hover:bg-slate-50">${c.cols.map(x => `<td class="px-4 py-3">${x[2] == 'link' ? `<a href="${esc(r[x[0]])}" target="_blank" class="text-indigo-600 hover:underline">Buka</a>` : esc(r[x[0]])}</td>`).join('')}
+  const rs = (D[n] || []).filter(r => (n != 'Dokumen' || lokOf(r) == loc) && (n != 'Tugas' || !pj || r.penanggung_jawab == pj) && JSON.stringify(r).toLowerCase().includes(k));
+  if (n == 'Dokumen') $('#gl').innerHTML = rs.length ? rs.map(card).join('') : '<p class="col-span-full text-center text-slate-400 py-10">Belum ada file.</p>';
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr class="hover:bg-slate-50">${c.cols.map(x => `<td class="px-4 py-3">${x[2] == 'link' ? `<a href="${esc(r[x[0]])}" target="_blank" class="text-indigo-600 hover:underline">Buka</a>` : cell(r, x)}</td>`).join('')}
   <td class="px-4 py-3 text-right whitespace-nowrap">${n == 'Tugas' ? lampBtn(r.id) : ''}${c.ro ? '' : `<button onclick="openForm('${r.id}')" class="text-indigo-600 mr-3">Ubah</button>`}${S.peran == 'admin' ? `<button onclick="del('${r.id}')" class="text-rose-600">Hapus</button>` : ''}</td></tr>`).join('')
     : `<tr><td colspan="9" class="px-4 py-10 text-center text-slate-400">Belum ada data. ${c.ro ? 'Upload file pertama lu di atas.' : 'Klik "+ Tambah" atau Import CSV.'}</td></tr>`;
 }
 function openForm(id) {
   const c = T[cur], r = id ? D[cur].find(x => x.id == id) : {};
-  $('#mb').innerHTML = `<h2 class="text-lg font-bold mb-4">${id ? 'Ubah' : 'Tambah'} data</h2><div class="space-y-3">${c.cols.map(([k, l, t, o]) => `<label class="block text-sm"><span class="text-slate-500">${l}</span>${t == 'select'
+  $('#mb').innerHTML = `<h2 class="text-lg font-bold mb-4">${id ? 'Ubah' : 'Tambah'} data</h2><div class="space-y-3">${(c.fcols || c.cols).map(([k, l, t, o]) => `<label class="block text-sm"><span class="text-slate-500">${l}</span>${t == 'select'
     ? `<select data-k="${k}" class="w-full border rounded-lg px-3 py-2 mt-1">${o.map(v => `<option ${r[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
     : `<input data-k="${k}" type="${t || 'text'}" value="${esc(r[k])}" class="w-full border rounded-lg px-3 py-2 mt-1">`}</label>`).join('')}${cur == 'Tugas' ? `<label class="block text-sm"><span class="text-slate-500">Lampiran (foto, Excel, PDF, Word)</span><input id="fl" type="file" multiple accept=".jpg,.jpeg,.png,.heic,.pdf,.xls,.xlsx,.csv,.doc,.docx" class="w-full text-sm mt-1"></label>` : ''}</div>
   <div class="flex justify-end gap-2 mt-5"><button onclick="$('#modal').classList.add('hidden')" class="${sec}">Batal</button><button id="sv" onclick="save('${id || ''}')" class="${pri}">Simpan</button></div>`;
