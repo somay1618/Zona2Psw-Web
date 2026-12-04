@@ -138,13 +138,12 @@ const API = 'https://script.google.com/macros/s/AKfycbys7fFdMs2BzA2ZgcDuN9GQ35m9
 
 const T = {
   Stok: { label: 'Stok Barang', cols: [['nama','Nama barang'],['kategori','Kategori'],['stok','Stok','number'],['satuan','Satuan'],['lokasi','Lokasi'],['catatan','Catatan']] },
-  Pelanggan: { label: 'Pelanggan', cols: [['nama','Nama'],['id_pln','ID Pelanggan PLN'],['telepon','Telepon'],['alamat','Alamat'],['catatan','Catatan']] },
   Tugas: { label: 'Tugas & Laporan', cols: [['judul','Judul'],['penanggung_jawab','Penanggung jawab'],['status','Status','select',['Baru','Proses','Selesai']],['tenggat','Tenggat','date'],['catatan','Catatan']] },
   Dokumen: { label: 'Dokumen & Foto', ro: 1, cols: [['nama_file','Nama file'],['proyek','Keterangan'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] },
   Pengguna: { label: 'Pengguna', cols: [['email','Email'],['nama','Nama'],['peran','Peran']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin']],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
-const NI = { Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Pelanggan: 'users', Pengguna: 'key' };
-const NL = { Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Pelanggan: 'Pelanggan', Pengguna: 'Pengguna' };
+const NI = { Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Pengguna: 'key' };
+const NL = { Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Pengguna: 'Pengguna' };
 const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA', 'PERSONEL'];
 const P = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -171,7 +170,7 @@ let loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = []
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const canSee = k => k != 'Pengguna' || (S && S.peran == 'admin');
+const canSee = k => !['Pengguna', 'Personel'].includes(k) || (S && S.peran == 'admin');
 const locList = () => LOKS.filter(l => l != 'PERSONEL' || S.peran == 'admin');
 const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const WEEK = new Date(Date.now() + 7 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
@@ -227,14 +226,14 @@ function go(t, o = {}) {
   nav(); view(); window.scrollTo(0, 0);
 }
 function nav() {
-  const all = ['Dashboard', 'Tugas', 'Dokumen', 'Stok', 'Pelanggan', 'Pengguna'].filter(canSee);
+  const all = ['Dashboard', 'Tugas', 'Dokumen', 'Stok', 'Personel', 'Pengguna'].filter(canSee);
   $('#rn').innerHTML = all.map(k => `<button class="rail-i ${cur == k ? 'on' : ''}" onclick="go('${k}')">${ic(NI[k], 22)}${NL[k]}</button>`).join('');
   const main = ['Dashboard', 'Tugas', 'Dokumen', 'Stok'];
   $('#bn').innerHTML = main.map(k => `<button class="bn ${cur == k ? 'on' : ''}" onclick="go('${k}')">${ic(NI[k], 22)}${NL[k]}</button>`).join('')
     + `<button class="bn ${main.includes(cur) ? '' : 'on'}" onclick="moreSheet()">${ic('dots', 22)}Lainnya</button>`;
 }
 function moreSheet() {
-  $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${['Pelanggan', 'Pengguna'].filter(canSee).map(k => `<button class="btn" onclick="closeM();go('${k}')">${ic(NI[k])} ${T[k].label}</button>`).join('')}
+  $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${['Personel', 'Pengguna'].filter(canSee).map(k => `<button class="btn" onclick="closeM();go('${k}')">${ic(NI[k])} ${k == 'Personel' ? 'Data Personel' : T[k].label}</button>`).join('')}
     <button class="btn" onclick="toggleTheme()">${ic('moon')} Mode terang / gelap</button><button class="btn" onclick="closeM();chPw()">${ic('key')} Ganti password</button><button class="btn" onclick="logout()">${ic('logout')} Keluar</button></div>`;
   openM();
 }
@@ -249,7 +248,7 @@ function gs(v) {
   const box = $('#gsr'); v = v.trim().toLowerCase();
   if (v.length < 2) { box.classList.add('hidden'); return; }
   gsRes = [];
-  for (const t of ['Tugas', 'Stok', 'Pelanggan', 'Dokumen']) (D[t] || []).forEach(r => { if (gsRes.length < 10 && JSON.stringify(r).toLowerCase().includes(v)) gsRes.push([t, r]); });
+  for (const t of ['Tugas', 'Stok', 'Dokumen', 'Personel']) (D[t] || []).forEach(r => { if (gsRes.length < 10 && JSON.stringify(r).toLowerCase().includes(v)) gsRes.push([t, r]); });
   box.innerHTML = gsRes.length ? gsRes.map(([t, r], i) => `<button class="mi" onclick="gsGo(${i})" style="justify-content:space-between"><span class="truncate">${esc(r.judul || r.nama || r.nama_file)}</span><span class="chip c-info">${esc(NL[t])}</span></button>`).join('')
     : '<p class="sub p-3">Tidak ada hasil.</p>';
   box.classList.remove('hidden');
@@ -302,12 +301,13 @@ function home() {
 function view() {
   fab();
   if (cur == 'Dashboard') return home();
+  if (cur == 'Personel') return personel();
   list();
 }
 function fab() {
   const el = $('#fab');
   if (cur == 'Dashboard') { el.innerHTML = ''; return; }
-  const p = cur == 'Tugas' ? 'Tugas' : (cur == 'Dokumen' ? '' : 'Tambah');
+  const p = cur == 'Tugas' ? 'Tugas' : (cur == 'Dokumen' || cur == 'Personel' ? '' : 'Tambah');
   el.innerHTML = `<button class="fab-c" onclick="camSheet()" aria-label="Foto lapangan">${ic('camera', 24)}</button>${p ? `<button class="fab-p" onclick="openForm()">${ic('plus')} ${p}</button>` : ''}`;
 }
 const vcols = c => c.cols.filter(x => x[2] != 'link');
@@ -374,6 +374,53 @@ function tb() {
 async function done(id) {
   const r = { ...D.Tugas.find(x => x.id == id), status: 'Selesai' };
   try { await api({ a: 'save', t: 'Tugas', d: r }); await load('Tugas'); view(); toast('Tugas ditandai selesai ✓'); } catch (e) { toast(e.message, 1); }
+}
+
+/* ---------- data personel (dibaca langsung dari spreadsheet jawaban form; admin saja) ---------- */
+let ps = '';
+const norm = v => String(v || '').trim().toUpperCase();
+const telHref = v => 'tel:' + String(v).replace(/[^\d+]/g, '');
+const waHref = v => { let d = String(v).replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); return 'https://wa.me/' + d; };
+const maskId = v => String(v).length > 4 ? '•'.repeat(String(v).length - 4) + String(v).slice(-4) : v;
+async function personel() {
+  if (!D.Personel) {
+    $('#v').innerHTML = '<p class="sub py-16 text-center">Memuat data personel…</p>';
+    try { await load('Personel'); } catch (e) { $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat data personel.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="personel()">Coba lagi</button></div>`; return; }
+    if (cur != 'Personel') return;
+  }
+  const A = D.Personel, pos = [...new Set(A.map(r => norm(r.posko)).filter(Boolean))].sort();
+  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Data Personel</h1><p id="cnt" class="sub"></p></div><button class="btn" onclick="D.Personel=null;personel()">↻ Muat ulang</button></div>
+  <div class="flex gap-2 mb-3 overflow-x-auto pb-1">${[['', 'Semua']].concat(pos.map(p => [p, p])).map(([v, l]) => `<button data-v="${esc(v)}" onclick="ps=this.dataset.v;personel()" class="seg-b ${ps == v ? 'on' : ''}">${esc(l)} (${v ? A.filter(r => norm(r.posko) == v).length : A.length})</button>`).join('')}</div>
+  <div class="relative mb-3"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;ptb()" placeholder="Cari nama, jabatan, posko, nomor HP, NIK..." class="inp pl"></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>Nama</th><th>Jabatan</th><th>Posko</th><th>Unit kerja</th><th>HP</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>
+  <p class="sub mt-4">Hanya baca. Data masuk otomatis dari Google Form. Untuk koreksi, ubah di spreadsheet jawaban form lalu klik Muat ulang. Halaman ini hanya terlihat oleh admin.</p>`;
+  ptb();
+}
+function ptb() {
+  const k = q.toLowerCase();
+  const rs = D.Personel.filter(r => (!ps || norm(r.posko) == ps) && (!k || [r.nama, r.jabatan, r.unit, r.posko, r.hp1, r.hp2, r.email, r.nik].join(' ').toLowerCase().includes(k))).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  $('#cnt').textContent = rs.length + ' orang';
+  const empty = '<div class="text-center py-12 sub col-span-full">Tidak ada data yang cocok.</div>';
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td><b>${esc(r.nama)}</b></td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${esc(r.status)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="7">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}</div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
+}
+function pdet(id) {
+  const r = D.Personel.find(x => x.id == id); if (!r) return;
+  const kv = (l, v, wide) => v ? `<div style="min-width:0;${wide ? 'grid-column:1/-1' : ''}"><div class="sub" style="font-size:11px">${l}</div><div style="word-break:break-word">${v}</div></div>` : '';
+  const sec = (t, b) => b.trim() ? `<h3 class="klabel mt-5 mb-2">${t}</h3><div class="grid grid-cols-2 gap-x-3 gap-y-3 text-sm">${b}</div>` : '';
+  const idv = v => v ? `<span>${esc(maskId(v))}</span> <button class="act" style="margin:0 0 0 4px;padding:3px 8px" data-v="${esc(v)}" onclick="this.previousElementSibling.textContent=this.dataset.v;this.remove()">Tampilkan</button>` : '';
+  const hp = v => v ? `${esc(v)} <a class="act" style="padding:3px 8px;margin:0 0 0 4px" href="${telHref(v)}">📞</a><a class="act ok" style="padding:3px 8px;margin:0 0 0 2px" href="${waHref(v)}" target="_blank">WA</a>` : '';
+  const mp = v => /^-?\d+\.\d+,\s*-?\d+\.\d+/.test(v) ? `<a class="act" style="margin:0" href="https://www.google.com/maps?q=${encodeURIComponent(v.replace(/\s/g, ''))}" target="_blank">📍 ${esc(v)}</a>` : esc(v);
+  $('#mb').innerHTML = `<div class="flex justify-between items-start gap-2"><div><h2 class="h2">${esc(r.nama)}</h2><div class="sub">${esc(r.jabatan)}</div></div><span class="chip c-info">${esc(norm(r.posko))}</span></div>
+  ${sec('Pekerjaan', kv('Unit kerja', esc(r.unit)) + kv('Tanggal masuk', esc(r.tgl_masuk)) + kv('Status', esc(r.status)) + kv('PTKP', esc(r.ptkp)))}
+  ${sec('Kontak', kv('HP 1 (pribadi)', hp(r.hp1), 1) + kv('HP 2 (darurat)', hp(r.hp2), 1) + kv('Email', esc(r.email), 1))}
+  ${sec('Identitas', kv('NIK KTP', idv(r.nik), 1) + kv('No. Kartu Keluarga', idv(r.kk), 1) + kv('NPWP', idv(r.npwp), 1))}
+  ${sec('Data diri', kv('Tempat lahir', esc(r.tempat_lahir)) + kv('Tanggal lahir', esc(r.tgl_lahir)) + kv('Jenis kelamin', esc(r.jk)))}
+  ${sec('Alamat', kv('Alamat', esc(r.alamat), 1) + kv('Kelurahan & kecamatan', esc(r.kel_kec)) + kv('Kabupaten & provinsi', esc(r.kab_prov)) + kv('Kode pos', esc(r.kode_pos)) + kv('Titik koordinat', mp(r.koordinat), 1))}
+  ${sec('Perlengkapan', kv('Baju', esc(r.baju)) + kv('Rompi', esc(r.rompi)) + kv('Sepatu kerja', esc(r.sepatu)) + kv('Sepatu boot', esc(r.boot)) + kv('Celana kerja', esc(r.celana)))}
+  ${sec('Dokumen', kv('Foto diri sudah dikirim', esc(r.foto)))}
+  <button class="btn w-full justify-center mt-5" onclick="closeM()">Tutup</button>`;
+  openM();
 }
 
 /* ---------- lampiran tugas ---------- */
