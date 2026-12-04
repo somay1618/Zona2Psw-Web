@@ -183,7 +183,7 @@ const P = {
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const paintIcons = () => document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 20));
 
-let tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = [], bk = '', bp = '', bx = '', homeWarm = 0, homeDone = 0;
+let tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = [], bk = '', bp = '', bx = '', pk = '', bWait = 0, homeWarm = 0, homeDone = 0;
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -207,6 +207,9 @@ const warm = k => W[k] || (W[k] = (D[k] ? Promise.resolve() : load(k)).catch(() 
 const dDiff = s => Math.round((Date.parse(s + 'T00:00:00Z') - Date.parse(TODAY + 'T00:00:00Z')) / 864e5);
 const bxInfo = f => { if (!/^\d{4}-\d{2}-\d{2}$/.test(String(f.berlaku || ''))) return null; const d = dDiff(f.berlaku); return { d, st: d < 0 ? 'lewat' : d <= 30 ? 'dekat' : 'aman' }; };
 const bxChip = f => { const i = bxInfo(f); if (!i) return ''; return i.st == 'lewat' ? `<span class="chip c-bad">KEDALUWARSA · ${dmy(f.berlaku)}</span>` : i.st == 'dekat' ? `<span class="chip c-warn">${i.d} HARI LAGI · ${dmy(f.berlaku)}</span>` : `<span class="chip c-ok">BERLAKU S/D ${dmy(f.berlaku)}</span>`; };
+const BWAJIB = ['KTP', 'KK', 'NPWP', 'Foto Diri']; // berkas wajib untuk status "lengkap"
+const bmap = () => { const m = {}; (D.Berkas || []).forEach(b => (m[b.personel] = m[b.personel] || new Set()).add(b.kategori)); return m; };
+const bLeng = (r, m) => { const h = m[r.nama] || new Set(), miss = BWAJIB.filter(k => !h.has(k)); return { n: BWAJIB.length - miss.length, miss }; };
 const BLN = ['JANUARI', 'FEBRUARI', 'MARET', 'APRIL', 'MEI', 'JUNI', 'JULI', 'AGUSTUS', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DESEMBER'];
 
 /* ---------- tema ---------- */
@@ -256,7 +259,7 @@ async function boot() {
 }
 function umenu() { $('#um').classList.toggle('hidden'); }
 function go(t, o = {}) {
-  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; if (o.loc) loc = o.loc;
+  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; pk = o.pk || ''; if (o.loc) loc = o.loc;
   nav(); view(); window.scrollTo(0, 0);
 }
 function nav() {
@@ -319,10 +322,12 @@ function home() {
   const rec = docs.slice().sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))).slice(0, 6);
   const recHtml = rec.length ? rec.map(d => `<a class="row" href="${esc(d.link)}" target="_blank"><span style="font-size:1.4rem">${IC[d.tipe] || '📄'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(d.nama_file)}</span><span class="sub block">${esc(lokOf(d))} · ${esc(d.tanggal)}</span></span></a>`).join('') : '<p class="sub">Belum ada file.</p>';
   const mem = homeDone ? '<p class="sub py-4">Belum bisa dimuat. Buka halamannya langsung.</p>' : '<p class="sub py-4">Memuat…</p>';
-  let persCard = '', expCard = '', trCard = '';
+  let persCard = '', expCard = '', trCard = '', evCard = '';
   if (hasPers()) {
     const LK = myLoks().filter(l => l != 'BERSAMA'), P_ = D.Personel, B_ = D.Berkas;
-    persCard = `<div class="card p-5"><h2 class="h2 mb-2">Personel aktif</h2>${P_ ? LK.map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return `<button class="row" onclick="go('Personel')" style="display:flex"><span class="flex-1 font-semibold">${l}</span><span><b>${on}</b> aktif${a.length - on ? ` <span class="sub">· ${a.length - on} tidak aktif</span>` : ''}</span></button>`; }).join('') : mem}</div>`;
+    persCard = `<div class="card p-5"><h2 class="h2 mb-2">Personel aktif</h2>${P_ && B_ ? (() => { const bm = bmap(), n = P_.filter(r => r.aktif != 'TIDAK AKTIF' && bLeng(r, bm).miss.length).length; return n ? `<button class="row" onclick="pa='AKTIF';ps='';go('Personel',{pk:'1'})" style="display:flex"><span class="flex-1" style="color:var(--warn)">📎 <b>${n}</b> personel aktif berkasnya belum lengkap</span><span class="sub">Lihat ›</span></button>` : ''; })() : ''}${P_ ? LK.map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return `<button class="row" onclick="go('Personel')" style="display:flex"><span class="flex-1 font-semibold">${l}</span><span><b>${on}</b> aktif${a.length - on ? ` <span class="sub">· ${a.length - on} tidak aktif</span>` : ''}</span></button>`; }).join('') : mem}</div>`;
+    const EV = P_ ? persEvents() : [];
+    evCard = `<div class="card p-5"><h2 class="h2 mb-2">Ulang tahun &amp; masa kerja</h2>${!P_ ? mem : EV.length ? EV.slice(0, 8).map(e => { const hr = e.days == 0 ? 'HARI INI' : e.days < 0 ? -e.days + ' HARI LALU' : e.days + ' HARI LAGI'; return `<div class="row"><span style="font-size:1.4rem">${e.tipe == 'ultah' ? '🎂' : '🏅'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(e.r.nama)}</span><span class="sub block">${e.tipe == 'ultah' ? 'Ulang tahun ke-' + e.n : e.n + ' tahun bekerja'} · ${e.tgl}</span></span><span class="chip ${e.days <= 0 ? 'c-ok' : 'c-info'}">${hr}</span>${e.tipe == 'ultah' && e.r.hp1 ? `<a class="act ok" style="margin:0 0 0 6px" target="_blank" href="${waHref(e.r.hp1)}?text=${encodeURIComponent('Selamat ulang tahun, ' + e.r.nama + '! Semoga sehat dan sukses selalu. - PT. ANDIKA ENERGINDO')}">WA</a>` : ''}</div>`; }).join('') + (EV.length > 8 ? `<p class="sub pt-2">+${EV.length - 8} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada ulang tahun (14 hari) atau peringatan masa kerja (30 hari) dalam waktu dekat.</p>'}</div>`;
     const ex = (B_ || []).filter(f => bxInfo(f) && bxInfo(f).st != 'aman').sort((a, b) => String(a.berlaku).localeCompare(String(b.berlaku)));
     expCard = `<div class="card p-5"><h2 class="h2 mb-2">Berkas akan habis</h2>${!B_ ? mem : ex.length ? ex.slice(0, 5).map(f => `<button class="row" onclick="go('Berkas',{bx:'habis'})"><span class="chip ${bxInfo(f).st == 'lewat' ? 'c-bad' : 'c-warn'}">${bxInfo(f).st == 'lewat' ? 'LEWAT' : bxInfo(f).d + ' HARI'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(f.kategori)} · ${esc(f.personel)}</span><span class="sub block">${dmy(f.berlaku)}</span></span></button>`).join('') + (ex.length > 5 ? `<p class="sub pt-2">+${ex.length - 5} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada berkas yang habis dalam 30 hari. Isi tanggal berlaku di menu Berkas (SIM, sertifikat, dll).</p>'}</div>`;
   }
@@ -356,7 +361,7 @@ function home() {
     <div class="card p-5"><h2 class="h2 mb-2">File per lokasi</h2>${perHtml}</div>
     ${canSee('Tugas') ? `<div class="card p-5"><h2 class="h2 mb-3">Status tugas</h2>${stHtml}</div>` : ''}
     <div class="card p-5"><h2 class="h2 mb-2">File terbaru</h2>${recHtml}</div>
-    ${persCard}${expCard}${trCard}${lapCard}
+    ${persCard}${expCard}${evCard}${trCard}${lapCard}
   </div>`;
 }
 
@@ -399,7 +404,7 @@ function list() {
     : '';
   const menu = `<details class="relative"><summary class="btn">${ic('dots', 18)} Lainnya</summary><div class="card absolute right-0 mt-1 p-1 z-10" style="min-width:180px">
     ${c.ro || n == 'Pengguna' || !W ? '' : `<label class="mi">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`}
-    <button class="mi" onclick="exp()">Export CSV</button></div></details>`;
+    <button class="mi" onclick="exp()">Export CSV</button>${n == 'Pengguna' ? '<button class="mi" onclick="cadang()">💾 Cadangkan data sekarang</button>' : ''}</div></details>`;
   $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">${c.label}</h1><p id="cnt" class="sub"></p></div>
     ${c.ro || !W ? '' : `<div class="hidden md:flex"><button class="btn btn-pri" onclick="openForm()">${ic('plus', 18)} Tambah</button></div>`}</div>
   ${seg}
@@ -465,34 +470,36 @@ const norm = v => String(v || '').trim().toUpperCase();
 const telHref = v => 'tel:' + String(v).replace(/[^\d+]/g, '');
 const waHref = v => { let d = String(v).replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); return 'https://wa.me/' + d; };
 const maskId = v => String(v).length > 4 ? '•'.repeat(String(v).length - 4) + String(v).slice(-4) : v;
-const pfilter = () => { const k = q.toLowerCase(); return (D.Personel || []).filter(r => (!ps || norm(r.posko) == ps) && (!pa || r.aktif == pa) && (!k || [r.nama, r.nip, r.jabatan, r.unit, r.posko, r.hp1, r.hp2, r.email, r.nik].join(' ').toLowerCase().includes(k))).sort((a, b) => String(a.nama).localeCompare(String(b.nama))); };
+const pfilter = () => { const k = q.toLowerCase(), bm = pk ? bmap() : null; return (D.Personel || []).filter(r => (!ps || norm(r.posko) == ps) && (!pa || r.aktif == pa) && (!pk || !D.Berkas || bLeng(r, bm).miss.length) && (!k || [r.nama, r.nip, r.jabatan, r.unit, r.posko, r.hp1, r.hp2, r.email, r.nik].join(' ').toLowerCase().includes(k))).sort((a, b) => String(a.nama).localeCompare(String(b.nama))); };
 async function personel() {
   if (!D.Personel) {
     $('#v').innerHTML = '<p class="sub py-16 text-center">Memuat data personel…</p>';
     try { await load('Personel'); } catch (e) { $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat data personel.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="personel()">Coba lagi</button></div>`; return; }
     if (cur != 'Personel') return;
-    if (!D.Berkas) load('Berkas').catch(() => {});
   }
+  if (!D.Berkas && !bWait) { bWait = 1; load('Berkas').then(() => { bWait = 0; if (cur == 'Personel') personel(); }).catch(() => { bWait = 0; }); }
   const A = D.Personel, pos = [...new Set(A.map(r => norm(r.posko)).filter(Boolean))].sort();
   const na = v => v ? A.filter(r => r.aktif == v).length : A.length;
   $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Data Personel</h1><p id="cnt" class="sub"></p></div>
     <div class="flex gap-2"><button class="btn" onclick="D.Personel=null;psel.clear();personel()">↻ <span class="hidden sm:inline">Muat ulang</span></button><div class="hidden md:flex"><button class="btn btn-pri" onclick="pform()">${ic('plus', 18)} Tambah</button></div></div></div>
-  <div class="flex gap-2 mb-2 overflow-x-auto pb-1">${[['AKTIF', 'Aktif'], ['TIDAK AKTIF', 'Tidak aktif'], ['', 'Semua']].map(([v, l]) => `<button data-v="${v}" onclick="pa=this.dataset.v;personel()" class="seg-b ${pa == v ? 'on' : ''}">${l} (${na(v)})</button>`).join('')}</div>
+  <div class="flex gap-2 mb-2 overflow-x-auto pb-1">${[['AKTIF', 'Aktif'], ['TIDAK AKTIF', 'Tidak aktif'], ['', 'Semua']].map(([v, l]) => `<button data-v="${v}" onclick="pa=this.dataset.v;personel()" class="seg-b ${pa == v ? 'on' : ''}">${l} (${na(v)})</button>`).join('')}${D.Berkas ? (() => { const bm = bmap(); const n = A.filter(r => (!pa || r.aktif == pa) && bLeng(r, bm).miss.length).length; return `<button onclick="pk=pk?'':'1';personel()" class="seg-b ${pk ? 'on' : ''}">⚠ Berkas belum lengkap (${n})</button>`; })() : ''}</div>
   <div class="flex gap-2 mb-3 overflow-x-auto pb-1">${[['', 'Semua posko']].concat(pos.map(p => [p, p])).map(([v, l]) => `<button data-v="${esc(v)}" onclick="ps=this.dataset.v;personel()" class="seg-b ${ps == v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
-  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:200px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;ptb()" placeholder="Cari nama, NIP, jabatan, HP, NIK..." class="inp pl"></div><button id="pdlb" class="btn" onclick="pdl()"></button></div>
+  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:200px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;ptb()" placeholder="Cari nama, NIP, jabatan, HP, NIK..." class="inp pl"></div><button id="pdlb" class="btn" onclick="pdl()"></button><button class="btn" onclick="rekapUkuran()">👕 <span class="hidden sm:inline">Rekap ukuran</span></button></div>
   <div id="pbar" class="card p-3 mb-3 hidden flex-wrap items-center gap-2" style="border-color:var(--brand)"></div>
-  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="pall" onchange="ptogAll(this.checked)" aria-label="Pilih semua"></th><th>Nama</th><th>NIP</th><th>Jabatan</th><th>Posko</th><th>Unit kerja</th><th>HP</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="pall" onchange="ptogAll(this.checked)" aria-label="Pilih semua"></th><th>Nama</th><th>NIP</th><th>Jabatan</th><th>Posko</th><th>Unit kerja</th><th>HP</th><th>Berkas</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>
   <p class="sub mt-4">Perubahan dari web langsung tersimpan ke spreadsheet jawaban form, dan perubahan di spreadsheet muncul setelah klik Muat ulang. Halaman ini hanya terlihat oleh admin.</p>`;
   ptb();
 }
 const achip = r => `<span class="chip ${r.aktif == 'AKTIF' ? 'c-ok' : 'c-mute'}">${r.aktif == 'AKTIF' ? 'AKTIF' : 'TIDAK AKTIF'}</span>`;
 function ptb() {
-  const rs = pfilter(), ids = rs.map(r => r.id);
+  const rs = pfilter(), ids = rs.map(r => r.id), bm = bmap();
+  const bch = r => { if (!D.Berkas) return ''; const L = bLeng(r, bm); return L.miss.length ? `<span class="chip c-warn" title="Kurang: ${esc(L.miss.join(', '))}">${L.n}/${BWAJIB.length}</span>` : '<span class="chip c-ok">LENGKAP</span>'; };
+  const bkur = r => { if (!D.Berkas) return ''; const L = bLeng(r, bm); return L.miss.length ? `<div class="sub mt-1" style="color:var(--warn)">Berkas kurang: ${esc(L.miss.join(', '))}</div>` : ''; };
   $('#cnt').textContent = rs.length + ' orang';
   const empty = '<div class="text-center py-12 sub col-span-full">Tidak ada data yang cocok.</div>';
   const cb = r => `<input type="checkbox" ${psel.has(r.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="ptog('${r.id}',this.checked)" aria-label="Pilih ${esc(r.nama)}" style="width:18px;height:18px">`;
-  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td onclick="event.stopPropagation()">${cb(r)}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.nip)}</td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${achip(r)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="9">${empty}</td></tr>`;
-  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex items-start gap-3"><div onclick="event.stopPropagation()" style="padding-top:2px">${cb(r)}</div><div class="flex-1 min-w-0"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}${r.nip ? ' · NIP ' + esc(r.nip) : ''}</div><div class="mt-1">${achip(r)}</div></div></div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td onclick="event.stopPropagation()">${cb(r)}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.nip)}</td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${bch(r)}</td><td>${achip(r)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="10">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex items-start gap-3"><div onclick="event.stopPropagation()" style="padding-top:2px">${cb(r)}</div><div class="flex-1 min-w-0"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}${r.nip ? ' · NIP ' + esc(r.nip) : ''}</div><div class="mt-1">${achip(r)} ${bch(r)}</div>${bkur(r)}</div></div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
   const all = $('#pall'); if (all) all.checked = ids.length > 0 && ids.every(i => psel.has(i));
   pbar();
 }
@@ -563,6 +570,46 @@ function pprint(id) {
   if (!w) return toast('Izinkan pop-up untuk mencetak', 1);
   w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(r.nama)}</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{font-size:20px;margin:0}p{margin:2px 0 16px;color:#555}table{border-collapse:collapse;width:100%;font-size:13px}td{border:1px solid #ccc;padding:6px 10px;vertical-align:top}td:first-child{width:35%;background:#f3f5f8;font-weight:bold}</style><h1>DATA PERSONEL</h1><p>${esc(r.nama)} · ${esc(r.jabatan)} · ${esc(r.aktif)}</p><table>${PF.map(([k, l]) => `<tr><td>${l}</td><td>${esc(r[k])}</td></tr>`).join('')}</table><p style="margin-top:16px;font-size:11px">Dicetak ${TODAY} · Andika Energindo</p>`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+}
+/* rekap ukuran perlengkapan (mengikuti filter halaman Personel) */
+const UK = [['baju', 'Baju'], ['rompi', 'Rompi'], ['sepatu', 'Sepatu kerja'], ['boot', 'Sepatu boot'], ['celana', 'Celana kerja']];
+const SZ = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '2XL', '3XL', '4XL', '5XL'];
+const szKey = v => { if (v == '(BELUM DIISI)') return [3, 0, v]; const i = SZ.indexOf(v); if (i >= 0) return [0, i, v]; if (v !== '' && !isNaN(+v)) return [1, +v, v]; return [2, 0, v]; };
+const szCmp = (a, b) => { const x = szKey(a), y = szKey(b); return x[0] - y[0] || x[1] - y[1] || x[2].localeCompare(y[2]); };
+function rekapData() {
+  const rs = pfilter();
+  return { rs, jenis: UK.map(([k, l]) => { const g = {}; rs.forEach(r => { const v = String(r[k] || '').trim().toUpperCase() || '(BELUM DIISI)'; (g[v] = g[v] || []).push(r.nama); }); return { k, l, g, sizes: Object.keys(g).sort(szCmp) }; }) };
+}
+function rekapUkuran() {
+  const { rs, jenis } = rekapData();
+  $('#mb').innerHTML = `<h2 class="h2">Rekap ukuran perlengkapan</h2><p class="sub mb-3">${rs.length} orang · ${pa ? (pa == 'AKTIF' ? 'aktif' : 'tidak aktif') : 'semua status'} · ${ps || 'semua posko'} (mengikuti filter di halaman Personel)</p>
+  <div class="grid sm:grid-cols-2 gap-3">${jenis.map(j => `<div class="card p-3"><div class="font-semibold mb-1">${j.l}</div>${j.sizes.map(z => `<div class="flex justify-between text-sm py-0.5" style="${z == '(BELUM DIISI)' ? 'color:var(--bad)' : ''}"><span>${esc(z)}</span><b>${j.g[z].length} orang</b></div>`).join('')}</div>`).join('')}</div>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Tutup</button><button class="btn btn-pri flex-1 justify-center" onclick="rekapXlsx()">⬇ Excel</button></div>`;
+  openM('640px', 1);
+}
+function rekapXlsx() {
+  const { rs, jenis } = rekapData(), U = v => String(v ?? '').toUpperCase();
+  xlsxBook([
+    { title: 'Rekap Ukuran', rows: [['JENIS', 'UKURAN', 'JUMLAH', 'NAMA']].concat(...jenis.map(j => j.sizes.map(z => [U(j.l), U(z), String(j.g[z].length), U(j.g[z].join(', '))]))) },
+    { title: 'Per Orang', rows: [['NO', 'NAMA', 'POSKO', 'BAJU', 'ROMPI', 'SEPATU KERJA', 'SEPATU BOOT', 'CELANA']].concat(rs.map((r, i) => [String(i + 1), U(r.nama), U(r.posko), U(r.baju), U(r.rompi), U(r.sepatu), U(r.boot), U(r.celana)])) }
+  ], 'Rekap_Ukuran_' + TODAY + '.xlsx');
+}
+/* tanggal lahir / masuk kerja (format di form beragam: 11-07-1989, 20.08.1991, 21 DESEMBER 1992, 01/11/2024) -> [tahun, bulan, hari] */
+function parseTgl(v) {
+  const s = String(v || '').trim().toUpperCase(); let m, y, mo, d;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) { y = +m[1]; mo = +m[2]; d = +m[3]; }
+  else if ((m = s.match(/^(\d{1,2})\s*[\/\-.]\s*(\d{1,2})\s*[\/\-.]\s*(\d{4})/))) { d = +m[1]; mo = +m[2]; y = +m[3]; if (mo > 12 && d <= 12) [d, mo] = [mo, d]; }
+  else if ((m = s.match(/^(\d{1,2})\s+([A-Z]+)\.?\s+(\d{4})/))) { d = +m[1]; y = +m[3]; const k = m[2].slice(0, 3); mo = BLN.findIndex(b => b.startsWith(k)) + 1; if (!mo && k == 'AGS') mo = 8; }
+  else return null;
+  return y >= 1900 && y <= 2100 && mo >= 1 && mo <= 12 && d >= 1 && d <= 31 ? [y, mo, d] : null;
+}
+function persEvents() {
+  const ev = [], [ty, tm, td] = TODAY.split('-').map(Number), t0 = Date.UTC(ty, tm - 1, td);
+  (D.Personel || []).filter(r => r.aktif != 'TIDAK AKTIF').forEach(r => {
+    const add = (tipe, src, win) => { const P_ = parseTgl(src); if (!P_) return; let t = Date.UTC(ty, P_[1] - 1, P_[2]); if (t < t0 - 3 * 864e5) t = Date.UTC(ty + 1, P_[1] - 1, P_[2]); const days = Math.round((t - t0) / 864e5), n = new Date(t).getUTCFullYear() - P_[0]; if (days <= win && n >= 1) ev.push({ tipe, r, days, n, tgl: String(P_[2]).padStart(2, '0') + '/' + String(P_[1]).padStart(2, '0') }); };
+    add('ultah', r.tgl_lahir, 14); add('kerja', r.tgl_masuk, 30);
+  });
+  return ev.sort((a, b) => a.days - b.days);
 }
 /* detail */
 function pdet(id) {
@@ -801,6 +848,12 @@ function trdl() {
   xlsxFrom([['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TARGET POSISI SENIN', 'TARGET MASUK VIP', 'PIC']].concat(A.map((r, i) => [String(i + 1), r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), r.pic].map(x => String(x ?? '')))), 'Tracker_Tagihan_' + TODAY + '.xlsx', 'Tracker Tagihan');
 }
 
+async function cadang() {
+  if (!confirm('Buat salinan cadangan spreadsheet ke Drive sekarang?\n(Folder CADANGAN ZONA2PSW, bisa 10-30 detik)')) return;
+  toast('Membuat cadangan...');
+  try { const r = await api({ a: 'cadang' }); const g = r.hasil.filter(x => x.ok).length; $('#mb').innerHTML = okView(g ? 'Cadangan dibuat' : 'Cadangan gagal', r.hasil.map(x => (x.ok ? '✓ ' : '✗ ') + esc(x.nama) + (x.ok ? '' : ': ' + esc(x.error))).join('<br>') + `<br><a href="${esc(r.folder)}" target="_blank" style="color:var(--brand)">Buka folder cadangan</a>`, !g); openM(); }
+  catch (e) { toast(e.message, 1); }
+}
 /* ---------- catatan tenggat (beranda; dilihat & diubah semua admin/staf) ---------- */
 function tdForm(id) {
   const r = id ? D.Tenggat.find(x => x.id == id) : {};
@@ -891,7 +944,7 @@ async function laporan() {
   if (hasPers()) {
     sheets.push({ title: 'Berkas Personel', rows: [['NO', 'PERSONEL', 'KATEGORI', 'NAMA FILE', 'TANGGAL UPLOAD', 'BERLAKU S/D', 'PENGUNGGAH']].concat(bUp.sort((a, b) => S_(a.tanggal).localeCompare(S_(b.tanggal))).map((f, i) => [i + 1, U(f.personel), U(f.kategori), f.nama_file, dmy(f.tanggal), f.berlaku ? dmy(f.berlaku) : '', f.pengunggah].map(S_))) });
     sheets.push({ title: 'Berkas Akan Habis', rows: [['NO', 'PERSONEL', 'KATEGORI', 'NAMA FILE', 'BERLAKU S/D', 'STATUS']].concat(bEx.map((f, i) => [i + 1, U(f.personel), U(f.kategori), f.nama_file, dmy(f.berlaku), bxInfo(f).st == 'lewat' ? 'KEDALUWARSA' : bxInfo(f).d + ' HARI LAGI'].map(S_))) });
-    sheets.push({ title: 'Personel', rows: [['NO', 'NAMA', 'NIP', 'JABATAN', 'UNIT', 'POSKO', 'STATUS KERJA', 'HP']].concat((D.Personel || []).slice().sort((a, b) => S_(a.lokasi).localeCompare(S_(b.lokasi)) || S_(a.nama).localeCompare(S_(b.nama))).map((r, i) => [i + 1, U(r.nama), r.nip, U(r.jabatan), U(r.unit), U(r.posko), r.aktif, r.hp1].map(S_))) });
+    sheets.push({ title: 'Personel', rows: [['NO', 'NAMA', 'NIP', 'JABATAN', 'UNIT', 'POSKO', 'STATUS KERJA', 'HP', 'BERKAS WAJIB (' + BWAJIB.join('/').toUpperCase() + ')']].concat((() => { const bm = bmap(); return (D.Personel || []).slice().sort((a, b) => S_(a.lokasi).localeCompare(S_(b.lokasi)) || S_(a.nama).localeCompare(S_(b.nama))).map((r, i) => { const L = bLeng(r, bm); return [i + 1, U(r.nama), r.nip, U(r.jabatan), U(r.unit), U(r.posko), r.aktif, r.hp1, L.miss.length ? 'KURANG: ' + L.miss.join(', ').toUpperCase() : 'LENGKAP'].map(S_); }); })()) });
   }
   if (S.tagihan) sheets.push({ title: 'Tracker Tagihan', rows: [['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TARGET POSISI SENIN', 'TARGET MASUK VIP', 'PIC']].concat((D.Tracker || []).map((r, i) => [i + 1, r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), r.pic].map(S_))) });
   if (canSee('Stok')) sheets.push({ title: 'Stok', rows: [['NO', 'NAMA BARANG', 'KATEGORI', 'STOK', 'SATUAN', 'LOKASI', 'CATATAN']].concat((D.Stok || []).map((r, i) => [i + 1, r.nama, r.kategori, r.stok, r.satuan, r.lokasi, r.catatan].map(S_))) });
