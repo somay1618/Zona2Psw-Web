@@ -142,8 +142,8 @@ const T = {
   Dokumen: { label: 'Dokumen & Foto', ro: 1, cols: [['nama_file','Nama file'],['proyek','Keterangan'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] },
   Pengguna: { label: 'Pengguna', cols: [['email','Email'],['nama','Nama'],['peran','Peran']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin']],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
-const NI = { Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Pengguna: 'key' };
-const NL = { Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Pengguna: 'Pengguna' };
+const NI = { Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Berkas: 'file', Pengguna: 'key' };
+const NL = { Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Berkas: 'Berkas', Pengguna: 'Pengguna' };
 const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA', 'PERSONEL'];
 const P = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -161,16 +161,17 @@ const P = {
   upload: '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
   logout: '<path d="M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M16 17l5-5-5-5M21 12H9"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
   image: '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M21 16l-5-5-9 9"/>'
 };
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const paintIcons = () => document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 20));
 
-let loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = [];
+let loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', gsRes = [], bk = '', bp = '';
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const canSee = k => !['Pengguna', 'Personel'].includes(k) || (S && S.peran == 'admin');
+const canSee = k => !['Pengguna', 'Personel', 'Berkas'].includes(k) || (S && S.peran == 'admin');
 const locList = () => LOKS.filter(l => l != 'PERSONEL' || S.peran == 'admin');
 const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const WEEK = new Date(Date.now() + 7 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
@@ -194,7 +195,7 @@ function toast(m, err) {
   const e = document.createElement('div'); if (err) e.className = 'err';
   e.textContent = m; $('#toast').appendChild(e); setTimeout(() => e.remove(), 3500);
 }
-const openM = () => $('#modal').classList.remove('hidden');
+const openM = w => { $('#mb').style.maxWidth = w || ''; $('#modal').classList.remove('hidden'); };
 const closeM = () => $('#modal').classList.add('hidden');
 
 async function api(o) {
@@ -222,18 +223,18 @@ async function boot() {
 }
 function umenu() { $('#um').classList.toggle('hidden'); }
 function go(t, o = {}) {
-  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; if (o.loc) loc = o.loc;
+  cur = t; q = o.q || ''; sf = o.sf || ''; pj = ''; bk = o.bk || ''; bp = o.bp || ''; if (o.loc) loc = o.loc;
   nav(); view(); window.scrollTo(0, 0);
 }
 function nav() {
-  const all = ['Dashboard', 'Tugas', 'Dokumen', 'Stok', 'Personel', 'Pengguna'].filter(canSee);
+  const all = ['Dashboard', 'Tugas', 'Dokumen', 'Stok', 'Personel', 'Berkas', 'Pengguna'].filter(canSee);
   $('#rn').innerHTML = all.map(k => `<button class="rail-i ${cur == k ? 'on' : ''}" onclick="go('${k}')">${ic(NI[k], 22)}${NL[k]}</button>`).join('');
   const main = ['Dashboard', 'Tugas', 'Dokumen', 'Stok'];
   $('#bn').innerHTML = main.map(k => `<button class="bn ${cur == k ? 'on' : ''}" onclick="go('${k}')">${ic(NI[k], 22)}${NL[k]}</button>`).join('')
     + `<button class="bn ${main.includes(cur) ? '' : 'on'}" onclick="moreSheet()">${ic('dots', 22)}Lainnya</button>`;
 }
 function moreSheet() {
-  $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${['Personel', 'Pengguna'].filter(canSee).map(k => `<button class="btn" onclick="closeM();go('${k}')">${ic(NI[k])} ${k == 'Personel' ? 'Data Personel' : T[k].label}</button>`).join('')}
+  $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${['Personel', 'Berkas', 'Pengguna'].filter(canSee).map(k => `<button class="btn" onclick="closeM();go('${k}')">${ic(NI[k])} ${({ Personel: 'Data Personel', Berkas: 'Berkas Personel' })[k] || T[k].label}</button>`).join('')}
     <button class="btn" onclick="toggleTheme()">${ic('moon')} Mode terang / gelap</button><button class="btn" onclick="closeM();chPw()">${ic('key')} Ganti password</button><button class="btn" onclick="logout()">${ic('logout')} Keluar</button></div>`;
   openM();
 }
@@ -248,7 +249,7 @@ function gs(v) {
   const box = $('#gsr'); v = v.trim().toLowerCase();
   if (v.length < 2) { box.classList.add('hidden'); return; }
   gsRes = [];
-  for (const t of ['Tugas', 'Stok', 'Dokumen', 'Personel']) (D[t] || []).forEach(r => { if (gsRes.length < 10 && JSON.stringify(r).toLowerCase().includes(v)) gsRes.push([t, r]); });
+  for (const t of ['Tugas', 'Stok', 'Dokumen', 'Personel', 'Berkas']) (D[t] || []).forEach(r => { if (gsRes.length < 10 && JSON.stringify(r).toLowerCase().includes(v)) gsRes.push([t, r]); });
   box.innerHTML = gsRes.length ? gsRes.map(([t, r], i) => `<button class="mi" onclick="gsGo(${i})" style="justify-content:space-between"><span class="truncate">${esc(r.judul || r.nama || r.nama_file)}</span><span class="chip c-info">${esc(NL[t])}</span></button>`).join('')
     : '<p class="sub p-3">Tidak ada hasil.</p>';
   box.classList.remove('hidden');
@@ -302,13 +303,15 @@ function view() {
   fab();
   if (cur == 'Dashboard') return home();
   if (cur == 'Personel') return personel();
+  if (cur == 'Berkas') return berkas();
   list();
 }
 function fab() {
-  const el = $('#fab');
+  const el = $('#fab'), pb = (fn, l) => `<button class="fab-p" onclick="${fn}">${ic('plus')} ${l}</button>`;
   if (cur == 'Dashboard') { el.innerHTML = ''; return; }
-  const p = cur == 'Tugas' ? 'Tugas' : (cur == 'Dokumen' || cur == 'Personel' ? '' : 'Tambah');
-  el.innerHTML = `<button class="fab-c" onclick="camSheet()" aria-label="Foto lapangan">${ic('camera', 24)}</button>${p ? `<button class="fab-p" onclick="openForm()">${ic('plus')} ${p}</button>` : ''}`;
+  const noCam = cur == 'Personel' || cur == 'Berkas';
+  const p = cur == 'Tugas' ? pb('openForm()', 'Tugas') : cur == 'Personel' ? pb('pform()', 'Personel') : cur == 'Berkas' ? pb('bform()', 'Berkas') : (cur == 'Dokumen' ? '' : pb('openForm()', 'Tambah'));
+  el.innerHTML = (noCam ? '' : `<button class="fab-c" onclick="camSheet()" aria-label="Foto lapangan">${ic('camera', 24)}</button>`) + p;
 }
 const vcols = c => c.cols.filter(x => x[2] != 'link');
 const pjSel = () => `<select onchange="pj=this.value;tb()" class="inp" style="width:auto"><option value="">Semua PJ</option>${[...new Set((D.Tugas || []).map(r => r.penanggung_jawab).filter(Boolean))].map(p => `<option ${pj == p ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select>`;
@@ -376,34 +379,89 @@ async function done(id) {
   try { await api({ a: 'save', t: 'Tugas', d: r }); await load('Tugas'); view(); toast('Tugas ditandai selesai ✓'); } catch (e) { toast(e.message, 1); }
 }
 
-/* ---------- data personel (dibaca langsung dari spreadsheet jawaban form; admin saja) ---------- */
-let ps = '';
+/* ---------- data personel (tersinkron dua arah dengan spreadsheet jawaban form; admin saja) ---------- */
+let ps = '', pa = 'AKTIF';
+const psel = new Set();
+const PF = [
+  ['nama', 'Nama lengkap'], ['nip', 'NIP'], ['jabatan', 'Jabatan'], ['unit', 'Unit kerja'], ['posko', 'Posko', 'select', ['TALANG PADANG', 'KOTA AGUNG']], ['tgl_masuk', 'Tanggal masuk kerja'],
+  ['nik', 'NIK KTP'], ['kk', 'No. Kartu Keluarga'], ['npwp', 'NPWP'], ['tempat_lahir', 'Tempat lahir'], ['tgl_lahir', 'Tanggal lahir'], ['jk', 'Jenis kelamin', 'select', ['LAKI LAKI', 'PEREMPUAN']],
+  ['alamat', 'Alamat lengkap'], ['kel_kec', 'Kelurahan & kecamatan'], ['kab_prov', 'Kabupaten & provinsi'], ['kode_pos', 'Kode pos'], ['koordinat', 'Titik koordinat rumah'],
+  ['email', 'Email pribadi'], ['hp1', 'HP 1 (pribadi)'], ['hp2', 'HP 2 (darurat)'],
+  ['baju', 'Ukuran baju'], ['rompi', 'Ukuran rompi'], ['sepatu', 'Sepatu kerja'], ['boot', 'Sepatu boot'], ['celana', 'Ukuran celana'],
+  ['status', 'Status pernikahan', 'select', ['MENIKAH', 'BELUM MENIKAH']], ['ptkp', 'Status PTKP'], ['foto', 'Foto diri', 'select', ['SUDAH', 'BELUM']],
+  ['aktif', 'Status kerja', 'select', ['AKTIF', 'TIDAK AKTIF']]
+];
 const norm = v => String(v || '').trim().toUpperCase();
 const telHref = v => 'tel:' + String(v).replace(/[^\d+]/g, '');
 const waHref = v => { let d = String(v).replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); return 'https://wa.me/' + d; };
 const maskId = v => String(v).length > 4 ? '•'.repeat(String(v).length - 4) + String(v).slice(-4) : v;
+const pfilter = () => { const k = q.toLowerCase(); return (D.Personel || []).filter(r => (!ps || norm(r.posko) == ps) && (!pa || r.aktif == pa) && (!k || [r.nama, r.nip, r.jabatan, r.unit, r.posko, r.hp1, r.hp2, r.email, r.nik].join(' ').toLowerCase().includes(k))).sort((a, b) => String(a.nama).localeCompare(String(b.nama))); };
 async function personel() {
   if (!D.Personel) {
     $('#v').innerHTML = '<p class="sub py-16 text-center">Memuat data personel…</p>';
     try { await load('Personel'); } catch (e) { $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat data personel.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="personel()">Coba lagi</button></div>`; return; }
     if (cur != 'Personel') return;
+    if (!D.Berkas) load('Berkas').catch(() => {});
   }
   const A = D.Personel, pos = [...new Set(A.map(r => norm(r.posko)).filter(Boolean))].sort();
-  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Data Personel</h1><p id="cnt" class="sub"></p></div><button class="btn" onclick="D.Personel=null;personel()">↻ Muat ulang</button></div>
-  <div class="flex gap-2 mb-3 overflow-x-auto pb-1">${[['', 'Semua']].concat(pos.map(p => [p, p])).map(([v, l]) => `<button data-v="${esc(v)}" onclick="ps=this.dataset.v;personel()" class="seg-b ${ps == v ? 'on' : ''}">${esc(l)} (${v ? A.filter(r => norm(r.posko) == v).length : A.length})</button>`).join('')}</div>
-  <div class="relative mb-3"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;ptb()" placeholder="Cari nama, jabatan, posko, nomor HP, NIK..." class="inp pl"></div>
-  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>Nama</th><th>Jabatan</th><th>Posko</th><th>Unit kerja</th><th>HP</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>
-  <p class="sub mt-4">Hanya baca. Data masuk otomatis dari Google Form. Untuk koreksi, ubah di spreadsheet jawaban form lalu klik Muat ulang. Halaman ini hanya terlihat oleh admin.</p>`;
+  const na = v => v ? A.filter(r => r.aktif == v).length : A.length;
+  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Data Personel</h1><p id="cnt" class="sub"></p></div>
+    <div class="flex gap-2"><button class="btn" onclick="D.Personel=null;psel.clear();personel()">↻ <span class="hidden sm:inline">Muat ulang</span></button><div class="hidden md:flex"><button class="btn btn-pri" onclick="pform()">${ic('plus', 18)} Tambah</button></div></div></div>
+  <div class="flex gap-2 mb-2 overflow-x-auto pb-1">${[['AKTIF', 'Aktif'], ['TIDAK AKTIF', 'Tidak aktif'], ['', 'Semua']].map(([v, l]) => `<button data-v="${v}" onclick="pa=this.dataset.v;personel()" class="seg-b ${pa == v ? 'on' : ''}">${l} (${na(v)})</button>`).join('')}</div>
+  <div class="flex gap-2 mb-3 overflow-x-auto pb-1">${[['', 'Semua posko']].concat(pos.map(p => [p, p])).map(([v, l]) => `<button data-v="${esc(v)}" onclick="ps=this.dataset.v;personel()" class="seg-b ${ps == v ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>
+  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:200px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;ptb()" placeholder="Cari nama, NIP, jabatan, HP, NIK..." class="inp pl"></div><button id="pdlb" class="btn" onclick="pdl()"></button></div>
+  <div id="pbar" class="card p-3 mb-3 hidden flex-wrap items-center gap-2" style="border-color:var(--brand)"></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="pall" onchange="ptogAll(this.checked)" aria-label="Pilih semua"></th><th>Nama</th><th>NIP</th><th>Jabatan</th><th>Posko</th><th>Unit kerja</th><th>HP</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>
+  <p class="sub mt-4">Perubahan dari web langsung tersimpan ke spreadsheet jawaban form, dan perubahan di spreadsheet muncul setelah klik Muat ulang. Halaman ini hanya terlihat oleh admin.</p>`;
   ptb();
 }
+const achip = r => `<span class="chip ${r.aktif == 'AKTIF' ? 'c-ok' : 'c-mute'}">${r.aktif == 'AKTIF' ? 'AKTIF' : 'TIDAK AKTIF'}</span>`;
 function ptb() {
-  const k = q.toLowerCase();
-  const rs = D.Personel.filter(r => (!ps || norm(r.posko) == ps) && (!k || [r.nama, r.jabatan, r.unit, r.posko, r.hp1, r.hp2, r.email, r.nik].join(' ').toLowerCase().includes(k))).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  const rs = pfilter(), ids = rs.map(r => r.id);
   $('#cnt').textContent = rs.length + ' orang';
   const empty = '<div class="text-center py-12 sub col-span-full">Tidak ada data yang cocok.</div>';
-  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td><b>${esc(r.nama)}</b></td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${esc(r.status)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="7">${empty}</td></tr>`;
-  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}</div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
+  const cb = r => `<input type="checkbox" ${psel.has(r.id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="ptog('${r.id}',this.checked)" aria-label="Pilih ${esc(r.nama)}" style="width:18px;height:18px">`;
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr style="cursor:pointer" onclick="pdet('${r.id}')"><td onclick="event.stopPropagation()">${cb(r)}</td><td><b>${esc(r.nama)}</b></td><td>${esc(r.nip)}</td><td>${esc(r.jabatan)}</td><td><span class="chip c-info">${esc(norm(r.posko))}</span></td><td>${esc(r.unit)}</td><td>${esc(r.hp1)}</td><td>${achip(r)}</td><td style="text-align:right"><span class="act">Detail</span></td></tr>`).join('') : `<tr><td colspan="9">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4" onclick="pdet('${r.id}')"><div class="flex items-start gap-3"><div onclick="event.stopPropagation()" style="padding-top:2px">${cb(r)}</div><div class="flex-1 min-w-0"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${esc(r.nama)}</div><span class="chip c-info">${esc(norm(r.posko))}</span></div><div class="sub mt-1">${esc(r.jabatan)} · ${esc(r.unit)}${r.nip ? ' · NIP ' + esc(r.nip) : ''}</div><div class="mt-1">${achip(r)}</div></div></div><div class="mt-3" onclick="event.stopPropagation()">${r.hp1 ? `<a class="act" href="${telHref(r.hp1)}">📞 Telepon</a><a class="act ok" href="${waHref(r.hp1)}" target="_blank">WhatsApp</a>` : ''}<button class="act" onclick="pdet('${r.id}')">Detail</button></div></div>`).join('') : empty;
+  const all = $('#pall'); if (all) all.checked = ids.length > 0 && ids.every(i => psel.has(i));
+  pbar();
 }
+function ptog(id, on) { on ? psel.add(id) : psel.delete(id); pbar(); const all = $('#pall'); if (all) all.checked = pfilter().every(r => psel.has(r.id)); }
+function ptogAll(on) { pfilter().forEach(r => on ? psel.add(r.id) : psel.delete(r.id)); ptb(); }
+function pbar() {
+  const n = psel.size, rs = pfilter();
+  $('#pdlb').innerHTML = `${ic('upload', 18).replace('<svg ', '<svg style="transform:rotate(180deg)" ')} ${n ? 'Download (' + n + ' dipilih)' : 'Download hasil (' + rs.length + ')'}`;
+  const b = $('#pbar');
+  if (!n) { b.classList.add('hidden'); b.classList.remove('flex'); return; }
+  b.classList.remove('hidden'); b.classList.add('flex');
+  b.innerHTML = `<b>${n} dipilih</b><span class="flex-1"></span><button class="act ok" onclick="pset('AKTIF')">Aktifkan</button><button class="act bad" onclick="pset('TIDAK AKTIF')">Nonaktifkan</button><button class="act" onclick="psel.clear();ptb()">Batal pilih</button>`;
+}
+async function pset(val, one) {
+  const ids = one ? [one] : [...psel];
+  if (!ids.length) return;
+  if (!one && !confirm((val == 'AKTIF' ? 'Aktifkan ' : 'Nonaktifkan ') + ids.length + ' personel?')) return;
+  try { await api({ a: 'aktif', t: 'Personel', ids, aktif: val }); psel.clear(); await load('Personel'); closeM(); personel(); toast(ids.length + ' personel sekarang ' + (val == 'AKTIF' ? 'aktif' : 'tidak aktif')); } catch (e) { toast(e.message, 1); }
+}
+/* download */
+const TXT = new Set(['nik', 'kk', 'npwp', 'hp1', 'hp2', 'kode_pos', 'nip', 'tgl_lahir', 'tgl_masuk']);
+function pcsv(rs, name) {
+  const cell = (k, v) => { let s = String(v ?? ''); if (TXT.has(k) && s && /^[\d .\-\/+:]*$/.test(s)) return '="' + s + '"'; if (/^[=+@\t\r]/.test(s) || /^-[^\d.]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+  const t = '﻿' + [PF.map(x => '"' + x[1] + '"').join(',')].concat(rs.map(r => PF.map(([k]) => cell(k, r[k])).join(','))).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/csv;charset=utf-8' })); a.download = name; a.click();
+}
+function pdl() {
+  const rs = psel.size ? D.Personel.filter(r => psel.has(r.id)) : pfilter();
+  if (!rs.length) return toast('Tidak ada data untuk didownload', 1);
+  pcsv(rs, 'Data_Personel_' + rs.length + '_orang_' + TODAY + '.csv'); toast(rs.length + ' personel didownload');
+}
+function pone(id) { const r = D.Personel.find(x => x.id == id); pcsv([r], 'Personel_' + String(r.nama).replace(/[^\w]+/g, '_') + '.csv'); }
+function pprint(id) {
+  const r = D.Personel.find(x => x.id == id), w = window.open('', '_blank');
+  if (!w) return toast('Izinkan pop-up untuk mencetak', 1);
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(r.nama)}</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{font-size:20px;margin:0}p{margin:2px 0 16px;color:#555}table{border-collapse:collapse;width:100%;font-size:13px}td{border:1px solid #ccc;padding:6px 10px;vertical-align:top}td:first-child{width:35%;background:#f3f5f8;font-weight:bold}</style><h1>DATA PERSONEL</h1><p>${esc(r.nama)} · ${esc(r.jabatan)} · ${esc(r.aktif)}</p><table>${PF.map(([k, l]) => `<tr><td>${l}</td><td>${esc(r[k])}</td></tr>`).join('')}</table><p style="margin-top:16px;font-size:11px">Dicetak ${TODAY} · Andika Energindo</p>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+}
+/* detail */
 function pdet(id) {
   const r = D.Personel.find(x => x.id == id); if (!r) return;
   const kv = (l, v, wide) => v ? `<div style="min-width:0;${wide ? 'grid-column:1/-1' : ''}"><div class="sub" style="font-size:11px">${l}</div><div style="word-break:break-word">${v}</div></div>` : '';
@@ -411,16 +469,110 @@ function pdet(id) {
   const idv = v => v ? `<span>${esc(maskId(v))}</span> <button class="act" style="margin:0 0 0 4px;padding:3px 8px" data-v="${esc(v)}" onclick="this.previousElementSibling.textContent=this.dataset.v;this.remove()">Tampilkan</button>` : '';
   const hp = v => v ? `${esc(v)} <a class="act" style="padding:3px 8px;margin:0 0 0 4px" href="${telHref(v)}">📞</a><a class="act ok" style="padding:3px 8px;margin:0 0 0 2px" href="${waHref(v)}" target="_blank">WA</a>` : '';
   const mp = v => /^-?\d+\.\d+,\s*-?\d+\.\d+/.test(v) ? `<a class="act" style="margin:0" href="https://www.google.com/maps?q=${encodeURIComponent(v.replace(/\s/g, ''))}" target="_blank">📍 ${esc(v)}</a>` : esc(v);
-  $('#mb').innerHTML = `<div class="flex justify-between items-start gap-2"><div><h2 class="h2">${esc(r.nama)}</h2><div class="sub">${esc(r.jabatan)}</div></div><span class="chip c-info">${esc(norm(r.posko))}</span></div>
-  ${sec('Pekerjaan', kv('Unit kerja', esc(r.unit)) + kv('Tanggal masuk', esc(r.tgl_masuk)) + kv('Status', esc(r.status)) + kv('PTKP', esc(r.ptkp)))}
+  const have = D.Berkas ? new Set(D.Berkas.filter(b => b.personel == r.nama).map(b => b.kategori)) : null;
+  const kel = have ? `<h3 class="klabel mt-5 mb-2">Kelengkapan berkas</h3><div class="flex flex-wrap gap-1.5">${BK.slice(0, 9).map(k => `<span class="chip ${have.has(k) ? 'c-ok' : 'c-mute'}">${have.has(k) ? '✓' : '✗'} ${k}</span>`).join('')}</div>` : '';
+  $('#mb').innerHTML = `<div class="flex justify-between items-start gap-2"><div><h2 class="h2">${esc(r.nama)}</h2><div class="sub">${esc(r.jabatan)}${r.nip ? ' · NIP ' + esc(r.nip) : ''}</div></div><div class="text-right"><span class="chip c-info">${esc(norm(r.posko))}</span><div class="mt-1">${achip(r)}</div></div></div>
+  <div class="mt-3">${`<button class="act" onclick="pform('${r.id}')">✏️ Ubah</button><button class="act" onclick="pone('${r.id}')">⬇ Download</button><button class="act" onclick="pprint('${r.id}')">🖨 Cetak / PDF</button><button class="act" onclick="closeM();go('Berkas',{bp:'${esc(r.nama).replace(/'/g, '')}'})">📁 Berkas</button>`}${r.aktif == 'AKTIF' ? `<button class="act bad" onclick="pset('TIDAK AKTIF','${r.id}')">Nonaktifkan</button>` : `<button class="act ok" onclick="pset('AKTIF','${r.id}')">Aktifkan</button>`}</div>
+  ${sec('Pekerjaan', kv('Unit kerja', esc(r.unit)) + kv('Tanggal masuk', esc(r.tgl_masuk)) + kv('Status pernikahan', esc(r.status)) + kv('PTKP', esc(r.ptkp)))}
   ${sec('Kontak', kv('HP 1 (pribadi)', hp(r.hp1), 1) + kv('HP 2 (darurat)', hp(r.hp2), 1) + kv('Email', esc(r.email), 1))}
   ${sec('Identitas', kv('NIK KTP', idv(r.nik), 1) + kv('No. Kartu Keluarga', idv(r.kk), 1) + kv('NPWP', idv(r.npwp), 1))}
   ${sec('Data diri', kv('Tempat lahir', esc(r.tempat_lahir)) + kv('Tanggal lahir', esc(r.tgl_lahir)) + kv('Jenis kelamin', esc(r.jk)))}
   ${sec('Alamat', kv('Alamat', esc(r.alamat), 1) + kv('Kelurahan & kecamatan', esc(r.kel_kec)) + kv('Kabupaten & provinsi', esc(r.kab_prov)) + kv('Kode pos', esc(r.kode_pos)) + kv('Titik koordinat', mp(r.koordinat), 1))}
   ${sec('Perlengkapan', kv('Baju', esc(r.baju)) + kv('Rompi', esc(r.rompi)) + kv('Sepatu kerja', esc(r.sepatu)) + kv('Sepatu boot', esc(r.boot)) + kv('Celana kerja', esc(r.celana)))}
-  ${sec('Dokumen', kv('Foto diri sudah dikirim', esc(r.foto)))}
+  ${sec('Dokumen', kv('Foto diri sudah dikirim', esc(r.foto)))}${kel}
   <button class="btn w-full justify-center mt-5" onclick="closeM()">Tutup</button>`;
+  openM('560px');
+}
+/* ubah / tambah */
+function pform(id) {
+  const r = id ? D.Personel.find(x => x.id == id) : { aktif: 'AKTIF' };
+  const fld = ([k, l, t, o]) => `<div><label class="lbl">${l}</label>${t == 'select'
+    ? `<select data-k="${k}" class="inp">${[...new Set((o || []).concat(r[k] ? [r[k]] : []))].map(v => `<option ${r[k] == v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>`
+    : `<input data-k="${k}" value="${esc(r[k])}" class="inp">`}</div>`;
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">${id ? 'Ubah' : 'Tambah'} data personel</h2><p class="sub mb-4">Tersimpan langsung ke spreadsheet jawaban form.</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${PF.map(fld).join('')}</div>
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="psave('${id || ''}')">Simpan</button></div>`;
+  openM('640px');
+}
+async function psave(id) {
+  const d = id ? { id } : {};
+  document.querySelectorAll('#mb [data-k]').forEach(e => d[e.dataset.k] = e.value.trim());
+  if (!d.nama) return toast('Nama wajib diisi', 1);
+  $('#sv').textContent = 'Menyimpan...';
+  try { await api({ a: 'save', t: 'Personel', d }); await Promise.all([load('Personel'), D.Berkas ? load('Berkas') : null].filter(Boolean)); closeM(); personel(); toast('Tersimpan ke spreadsheet'); }
+  catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
+}
+
+/* ---------- berkas personel (KTP, KK, NPWP, SIM, sertifikat, DPLK, BPJS, ...) ---------- */
+const BK = ['KTP', 'KK', 'NPWP', 'SIM', 'Sertifikat', 'DPLK', 'BPJS TK', 'BPJS Kesehatan', 'Foto Diri', 'Lainnya'];
+const BKI = { KTP: '🪪', KK: '👪', NPWP: '🧾', SIM: '🚗', Sertifikat: '🎓', DPLK: '💰', 'BPJS TK': '🛡️', 'BPJS Kesehatan': '🏥', 'Foto Diri': '🧑', Lainnya: '📎' };
+const bIcon = f => { const n = String(f.nama_file).toLowerCase(), m = String(f.mime); return /^image\//.test(m) || /\.(jpe?g|png|heic|webp)$/.test(n) ? '🖼️' : /pdf/.test(m) || /\.pdf$/.test(n) ? '📕' : /\.docx?$/.test(n) ? '📝' : /\.xlsx?$|\.csv$/.test(n) ? '📊' : '📄'; };
+const fsize = n => { n = Number(n) || 0; return n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1e3)) + ' KB'; };
+const b64blob = (b, m) => { const s = atob(b), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: m }); };
+async function berkas() {
+  if (!D.Berkas || !D.Personel) {
+    $('#v').innerHTML = '<p class="sub py-16 text-center">Memuat berkas…</p>';
+    try { await Promise.all([!D.Berkas && load('Berkas'), !D.Personel && load('Personel')].filter(Boolean)); } catch (e) { $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat berkas.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="berkas()">Coba lagi</button></div>`; return; }
+    if (cur != 'Berkas') return;
+  }
+  const names = [...new Set(D.Personel.map(r => r.nama))].sort((a, b) => a.localeCompare(b)), scope = D.Berkas.filter(f => !bp || f.personel == bp);
+  const cnt = k => scope.filter(f => f.kategori == k).length;
+  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Berkas Personel</h1><p id="cnt" class="sub"></p></div><div class="hidden md:flex"><button class="btn btn-pri" onclick="bform()">${ic('upload', 18)} Upload berkas</button></div></div>
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-4">${BK.map(k => `<button data-k="${k}" onclick="bk=bk==this.dataset.k?'':this.dataset.k;berkas()" class="card text-left p-3" style="${bk == k ? 'border:2px solid var(--brand);background:var(--soft)' : ''}"><div style="font-size:1.5rem">${BKI[k]}</div><div class="font-semibold text-sm mt-1">${k}</div><div class="sub">${cnt(k)} file</div></button>`).join('')}</div>
+  <div class="flex flex-wrap gap-2 mb-3"><select class="inp" style="width:auto;max-width:100%" onchange="bp=this.value;berkas()"><option value="">Semua personel</option>${names.map(n => `<option ${bp == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;btb()" placeholder="Cari nama file / personel..." class="inp pl"></div></div>
+  <div id="bl" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+  <p class="sub mt-4">File disimpan di Drive (folder personel / lokasi / nama orang) dan tidak dibuat publik. Pratinjau dan unduh dibuka lewat web ini, hanya untuk admin yang login.</p>`;
+  btb();
+}
+function btb() {
+  const k = q.toLowerCase();
+  const rs = D.Berkas.filter(f => (!bk || f.kategori == bk) && (!bp || f.personel == bp) && (!k || [f.nama_file, f.personel, f.kategori].join(' ').toLowerCase().includes(k))).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+  $('#cnt').textContent = rs.length + ' berkas' + (bp ? ' · ' + bp : '') + (bk ? ' · ' + bk : '');
+  $('#bl').innerHTML = rs.length ? rs.map(f => `<div class="card p-4"><div class="flex gap-3"><div style="font-size:2rem">${bIcon(f)}</div><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(f.nama_file)}</div><div class="sub truncate">${esc(f.personel)}</div><div class="mt-1"><span class="chip c-info">${esc(f.kategori)}</span> <span class="sub">${esc(f.tanggal)} · ${fsize(f.ukuran)}</span></div></div></div>
+    <div class="mt-3"><button class="act" onclick="bview('${f.id}')">👁 Lihat</button><button class="act" onclick="bdl('${f.id}')">⬇ Unduh</button><a class="act" href="${esc(f.link)}" target="_blank">Drive</a><button class="act bad" onclick="bdel('${f.id}')">Hapus</button></div></div>`).join('')
+    : '<div class="text-center py-12 sub col-span-full">Belum ada berkas.<br>Klik <b>Upload berkas</b> untuk menambah.</div>';
+}
+async function bview(id) {
+  const f = D.Berkas.find(x => x.id == id), head = `<h2 class="h2">${esc(f.nama_file)}</h2><p class="sub mb-3">${esc(f.personel)} · ${esc(f.kategori)}</p>`;
+  $('#mb').innerHTML = head + '<div class="py-12 text-center sub">Memuat berkas…</div>'; openM('780px');
+  const foot = u => `<div class="flex flex-wrap gap-2 mt-4">${u ? `<a class="btn btn-pri" href="${u}" download="${esc(f.nama_file)}">⬇ Unduh</a>` : ''}<a class="btn" href="${esc(f.link)}" target="_blank">Buka di Drive</a><button class="btn" onclick="closeM()">Tutup</button></div>`;
+  try {
+    const r = await api({ a: 'bget', id }), url = URL.createObjectURL(b64blob(r.data, r.mime));
+    const body = /^image\//.test(r.mime) ? `<img src="${url}" alt="" style="max-width:100%;border-radius:12px;display:block;margin:0 auto">` : r.mime == 'application/pdf' ? `<iframe src="${url}" style="width:100%;height:70vh;border:0;border-radius:12px"></iframe>` : '<p class="sub py-10 text-center">Jenis file ini tidak bisa dipratinjau di web. Silakan unduh.</p>';
+    $('#mb').innerHTML = head + body + foot(url);
+  } catch (e) { $('#mb').innerHTML = head + `<p class="py-6" style="color:var(--bad)">${esc(e.message)}</p>` + foot(''); }
+}
+async function bdl(id) {
+  const f = D.Berkas.find(x => x.id == id);
+  try { toast('Menyiapkan ' + f.nama_file + '...'); const r = await api({ a: 'bget', id }); const a = document.createElement('a'); a.href = URL.createObjectURL(b64blob(r.data, r.mime)); a.download = f.nama_file; a.click(); }
+  catch (e) { toast(e.message, 1); }
+}
+async function bdel(id) {
+  const f = D.Berkas.find(x => x.id == id);
+  if (!confirm('Hapus berkas "' + f.nama_file + '"?\nFile di Drive ikut dipindah ke Sampah.')) return;
+  try { await api({ a: 'bdel', id }); await load('Berkas'); berkas(); toast('Berkas dihapus'); } catch (e) { toast(e.message, 1); }
+}
+function bform() {
+  const act = D.Personel.filter(r => r.aktif != 'TIDAK AKTIF' || r.nama == bp).map(r => r.nama).sort((a, b) => a.localeCompare(b));
+  $('#mb').innerHTML = `<h2 class="h2 mb-4">Upload berkas personel</h2><div class="grid gap-3">
+    <div><label class="lbl">Personel</label><select id="bpn" class="inp"><option value="">— pilih personel —</option>${[...new Set(act)].map(n => `<option ${bp == n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
+    <div><label class="lbl">Kategori</label><select id="bkt" class="inp">${BK.map(k => `<option ${(bk || 'KTP') == k ? 'selected' : ''}>${k}</option>`).join('')}</select></div>
+    <div><label class="lbl">Pilih file (foto, PDF, Word, Excel)</label><input id="bf" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" class="inp"></div>
+    <div><label class="lbl">atau ambil foto langsung</label><input id="bc" type="file" accept="image/*" capture="environment" class="inp"></div></div>
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="bsave()">Upload</button></div>`;
   openM();
+}
+async function bsave() {
+  const nama = $('#bpn').value, kat = $('#bkt').value, fs = [...$('#bf').files, ...$('#bc').files];
+  if (!nama) return toast('Pilih personel dulu', 1);
+  if (!fs.length) return toast('Pilih minimal satu file', 1);
+  const posko = (D.Personel.find(r => r.nama == nama) || {}).posko || '';
+  let ok = 0;
+  for (const f of fs) {
+    $('#sv').textContent = 'Mengunggah ' + (ok + 1) + '/' + fs.length + '...';
+    try { await api({ a: 'bup', ...(await prep(f)), personel: nama, posko, kategori: kat }); ok++; } catch (e) { toast(f.name + ': ' + e.message, 1); }
+  }
+  if (ok) { await load('Berkas'); bp = nama; bk = ''; }
+  closeM(); berkas(); toast(ok + '/' + fs.length + ' berkas terunggah');
 }
 
 /* ---------- lampiran tugas ---------- */
