@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a2a5e">
-<title>PT. ANDIKA ENERGINDO — Your does we do</title>
+<title>PT. ANDIKA ENERGINDO — Panel Kantor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -486,7 +486,7 @@ function list() {
   const W = canW(n);
   if (n == 'Tugas') seg = ttabs() + seg;
   const act = c.ro && !W ? '' : c.ro
-    ? `<label class="btn btn-pri">${ic('upload', 18)} Upload<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label><button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="folderBaru()">${ic('plus', 18)} Folder</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
+    ? `<label class="btn btn-pri">${ic('upload', 18)} Upload<input type="file" multiple class="hidden" onchange="upAsk([...this.files]);this.value=''"></label><button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="folderBaru()">${ic('plus', 18)} Folder</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
     : '';
   const menu = `<details class="relative"><summary class="btn">${ic('dots', 18)} Lainnya</summary><div class="card absolute right-0 mt-1 p-1 z-10" style="min-width:180px">
     ${c.ro || n == 'Pengguna' || !W ? '' : `<label class="mi">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`}
@@ -1332,6 +1332,18 @@ function prep(f) {
     i.src = URL.createObjectURL(f);
   });
 }
+let upQ = null;
+function upAsk(files) { // setiap upload harus memilih folder tujuan dulu
+  if (!files.length) return;
+  const L = locList();
+  if (L.length == 1) return upload(files, { loc: L[0], dest: L[0] });
+  upQ = files;
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Simpan ke folder mana?</h2><p class="sub mb-3">${files.length} file akan diunggah. Pilih folder tujuannya.</p>
+  <div class="grid gap-2">${L.map(l => `<button class="btn" style="justify-content:flex-start" onclick="upGo('${l}')">${ic('folder', 18)} ${l}${l == 'PERSONEL' ? ' (privat)' : ''}</button>`).join('')}</div>
+  <button class="btn w-full justify-center mt-3" onclick="upQ=null;closeM()">Batal</button>`;
+  openM();
+}
+function upGo(l) { const f = upQ; upQ = null; closeM(); if (f) upload(f, { loc: l, dest: l }); }
 async function upload(files, o = {}) {
   const p = o.p ?? ($('#pr') ? $('#pr').value.trim() : ''), k = o.k ?? ($('#kt') ? $('#kt').value : 'Foto'), L = o.loc ?? loc;
   let n = 0;
@@ -1340,22 +1352,22 @@ async function upload(files, o = {}) {
       toast('Mengunggah ' + f.name + '...');
       const x = await prep(f);
       if (o.prefix) x.name = o.prefix + ' ' + stamp() + (n++ ? ' ' + n : '') + '.jpg';
-      const r = await api({ a: 'up', ...x, proyek: p, kategori: k, lokasi: L == 'PERSONEL' ? 'PERSONEL' : '', pref: L });
+      const r = await api({ a: 'up', ...x, proyek: p, kategori: k, lokasi: L == 'PERSONEL' ? 'PERSONEL' : '', pref: L, dest: o.dest || '' });
       loc = r.lokasi; toast('Tersimpan di ' + r.lokasi);
     } catch (e) { toast(e.message, 1); }
   }
   await load('Dokumen'); view(); toast('Upload selesai');
 }
-function camSheet() {
-  if (!myLoks().includes(camLoc)) camLoc = myLoks().includes(loc) ? loc : (myLoks()[0] || 'BERSAMA');
-  $('#mb').innerHTML = `<h2 class="h2">Foto lapangan</h2><p class="sub mb-3">Pilih lokasi dulu, lalu ambil foto. Foto otomatis masuk folder lokasi itu di Drive.</p>
-  <div class="flex flex-wrap gap-2 mb-4">${myLoks().map(l => `<button class="seg-b ${camLoc == l ? 'on' : ''}" onclick="camLoc='${l}';camSheet()">${l}</button>`).join('')}</div>
-  <label class="btn btn-pri w-full justify-center" style="min-height:54px;font-size:1rem">${ic('camera')} Buka kamera<input type="file" accept="image/*" capture="environment" class="hidden" onchange="cam([...this.files]);this.value=''"></label>
-  <label class="btn w-full justify-center mt-2">${ic('image')} Pilih dari galeri<input type="file" accept="image/*" multiple class="hidden" onchange="cam([...this.files]);this.value=''"></label>
+function camSheet(keep) {
+  if (!keep || !myLoks().includes(camLoc)) camLoc = myLoks().length == 1 ? myLoks()[0] : ''; // harus memilih folder dulu
+  $('#mb').innerHTML = `<h2 class="h2">Foto lapangan</h2><p class="sub mb-3">${camLoc ? 'Foto akan masuk folder <b>' + camLoc + '</b> di Drive.' : 'Pilih folder tujuan dulu, lalu ambil foto.'}</p>
+  <div class="flex flex-wrap gap-2 mb-4">${myLoks().map(l => `<button class="seg-b ${camLoc == l ? 'on' : ''}" onclick="camLoc='${l}';camSheet(1)">${l}</button>`).join('')}</div>
+  <label class="btn btn-pri w-full justify-center" style="min-height:54px;font-size:1rem;${camLoc ? '' : 'opacity:.45;pointer-events:none'}">${ic('camera')} Buka kamera<input type="file" accept="image/*" capture="environment" class="hidden" onchange="cam([...this.files]);this.value=''"></label>
+  <label class="btn w-full justify-center mt-2" style="${camLoc ? '' : 'opacity:.45;pointer-events:none'}">${ic('image')} Pilih dari galeri<input type="file" accept="image/*" multiple class="hidden" onchange="cam([...this.files]);this.value=''"></label>
   <button class="btn w-full justify-center mt-2" onclick="closeM()">Batal</button>`;
   openM();
 }
-async function cam(files) { if (!files.length) return; closeM(); await upload(files, { prefix: camLoc, loc: camLoc, p: '', k: 'Foto' }); }
+async function cam(files) { if (!files.length) return; closeM(); await upload(files, { prefix: camLoc, loc: camLoc, dest: camLoc, p: '', k: 'Foto' }); }
 
 /* ---------- global ---------- */
 document.addEventListener('keydown', e => { if (e.key == 'Escape') { closeSoft(); $('#gsr').classList.add('hidden'); } });
