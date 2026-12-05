@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a2a5e">
-<title>PT. ANDIKA ENERGINDO — Panel Kantor</title>
+<title>PT. ANDIKA ENERGINDO — Your does we do</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -164,7 +164,7 @@ const T = {
   Tugas: { label: 'Tugas & Laporan', cols: [['judul','Judul'],['penanggung_jawab','Penanggung jawab'],['status','Status','select',['Baru','Proses','Selesai']],['tenggat','Tenggat','date'],['lokasi','Folder','select',[]],['catatan','Catatan']] },
   Dokumen: { label: 'Dokumen & Foto', ro: 1, cols: [['nama_file','Nama file'],['proyek','Keterangan'],['kategori','Kategori'],['tanggal','Tanggal'],['pengunggah','Pengunggah'],['tipe','Tipe'],['lokasi','Lokasi'],['link','Link','link']] },
   Aset: { label: 'Kendaraan & Alat', cols: [['nama','Nama'],['jenis','Jenis','select',['Kendaraan','Alat']],['nomor','Plat / No. seri'],['lokasi','Folder','select',[]],['pj','Penanggung jawab'],['pajak','Pajak / STNK s/d','date'],['kir','KIR / kalibrasi s/d','date'],['servis','Servis berikutnya','date'],['kondisi','Kondisi','select',['Baik','Perlu servis','Rusak','Dipinjam']],['catatan','Catatan']] },
-  Pengguna: { label: 'Pengguna', cols: [['email','Email'],['nama','Nama'],['peran','Peran'],['folder','Folder'],['stok','Stok'],['tagihan','Tagihan']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin','tamu']],['stok','Akses Stok','select',['tidak','lihat','ubah']],['label','Tulisan di pojok atas (kosong = otomatis)'],['password','Password (kosongkan jika tidak diganti)','password']] }
+  Pengguna: { label: 'Pengguna', cols: [['email','Email'],['nama','Nama'],['peran','Peran'],['folder','Folder'],['stok','Stok'],['catatan','Catatan'],['tagihan','Tagihan']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin','tamu']],['stok','Akses Stok','select',['tidak','lihat','ubah']],['catatan','Akses Catatan admin','select',['tidak','lihat','ubah']],['label','Tulisan di pojok atas (kosong = otomatis)'],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
 const NI = { Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Berkas: 'file', Tagihan: 'card', Catatan: 'pad', Kalender: 'cal', Aset: 'truck', Surat: 'mail', Pengguna: 'key' };
 const NL = { Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Berkas: 'Berkas', Tagihan: 'Tagihan', Catatan: 'Catatan', Kalender: 'Kalender', Aset: 'Aset', Surat: 'Surat', Pengguna: 'Pengguna' };
@@ -201,11 +201,13 @@ let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashbo
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const isAdmin = () => !!S && S.peran == 'admin';
-const myLoks = () => isAdmin() ? ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'] : (S && S.folder) || [];
-const hasPers = () => isAdmin() || (!!S && S.peran == 'staf' && myLoks().some(l => l != 'BERSAMA'));
+const BASE_L = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'], REG_L = ['TALANG PADANG', 'KOTA AGUNG'];
+const myLoks = () => (S && S.folder && S.folder.length) ? S.folder : (isAdmin() ? BASE_L : []);
+const hasPers = () => isAdmin() || (!!S && S.peran == 'staf' && myLoks().some(l => REG_L.includes(l)));
+const cW = () => isAdmin() || (!!S && S.catatan == 'ubah');
 const canW = k => k == 'Pengguna' ? isAdmin() : k == 'Stok' ? (isAdmin() || S.stok == 'ubah') : (isAdmin() || S.peran == 'staf');
-const canSee = k => k == 'Tagihan' ? !!S.tagihan : (k == 'Pengguna' || k == 'Catatan') ? isAdmin() : (k == 'Kalender' || k == 'Aset') ? S.peran != 'tamu' : k == 'Surat' ? hasPers() : (k == 'Personel' || k == 'Berkas') ? hasPers() : k == 'Stok' ? (isAdmin() || !!S.stok) : k == 'Tugas' ? S.peran != 'tamu' : true;
-const locList = () => LOKS.filter(l => l == 'PERSONEL' ? isAdmin() : myLoks().includes(l));
+const canSee = k => k == 'Tagihan' ? !!S.tagihan : k == 'Pengguna' ? isAdmin() : k == 'Catatan' ? (isAdmin() || (S.peran != 'tamu' && ['lihat', 'ubah'].includes(S.catatan))) : (k == 'Kalender' || k == 'Aset') ? S.peran != 'tamu' : k == 'Surat' ? hasPers() : (k == 'Personel' || k == 'Berkas') ? hasPers() : k == 'Stok' ? (isAdmin() || !!S.stok) : k == 'Tugas' ? S.peran != 'tamu' : true;
+const locList = () => { const m = myLoks(), L = BASE_L.filter(l => m.includes(l)).concat(m.filter(l => !BASE_L.includes(l))); return isAdmin() ? L.concat('PERSONEL') : L; };
 const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const WEEK = new Date(Date.now() + 7 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
 const stamp = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 19).replace('T', ' ').replace(/:/g, '');
@@ -243,10 +245,14 @@ const closeM = () => $('#modal').classList.add('hidden');
 // klik area luar / Esc hanya menutup modal yang TIDAK berisi form (supaya ketikan tidak hilang)
 const closeSoft = () => { if ($('#mb input:not([type=file]), #mb textarea, #mb select')) return; closeM(); };
 
+let API_MS = 45000; // batas tunggu per permintaan
 async function api(o) {
   if (API.startsWith('GANTI')) throw new Error('URL Apps Script belum diisi di index.html');
-  const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...o, token: S && S.token }) });
-  const j = await r.json();
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), API_MS);
+  let j;
+  try { const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...o, token: S && S.token }), signal: ac.signal }); j = await r.json(); }
+  catch (e) { throw new Error(e.name == 'AbortError' ? 'Server terlalu lama merespons. Periksa koneksi lalu coba lagi.' : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.'); }
+  finally { clearTimeout(tm); }
   if (j.error) { if (/Sesi/.test(j.error)) logout(); throw new Error(j.error); }
   return j;
 }
@@ -256,7 +262,8 @@ async function doLogin() {
   try { S = await api({ a: 'login', email: $('#em').value, password: $('#pw').value }); localStorage.setItem('z_s', JSON.stringify(S)); boot(); }
   catch (e) { toast(e.message, 1); $('#lb').textContent = 'Masuk'; }
 }
-async function load(n) { D[n] = (await api({ a: 'list', t: n })).data; }
+const LD = {}; // permintaan yang sedang berjalan dipakai bersama, tidak dobel
+const load = n => LD[n] || (LD[n] = (async () => { try { D[n] = (await api({ a: 'list', t: n })).data; } finally { delete LD[n]; } })());
 async function boot() {
   try { S = { ...S, ...(await api({ a: 'me' })) }; localStorage.setItem('z_s', JSON.stringify(S)); } catch (e) { if (!S || !S.token) return; toast(e.message, 1); }
   if (!S) return;
@@ -388,7 +395,7 @@ function home() {
   const mem = homeDone ? '<p class="sub py-4">Belum bisa dimuat. Buka halamannya langsung.</p>' : '<p class="sub py-4">Memuat…</p>';
   let persCard = '', expCard = '', trCard = '', evCard = '';
   if (hasPers()) {
-    const LK = myLoks().filter(l => l != 'BERSAMA'), P_ = D.Personel, B_ = D.Berkas;
+    const LK = myLoks().filter(l => REG_L.includes(l)), P_ = D.Personel, B_ = D.Berkas;
     persCard = `<div class="card p-5"><h2 class="h2 mb-2">Personel aktif</h2>${P_ && B_ ? (() => { const bm = bmap(), n = P_.filter(r => r.aktif != 'TIDAK AKTIF' && bLeng(r, bm).miss.length).length; return n ? `<button class="row" onclick="pa='AKTIF';ps='';go('Personel',{pk:'1'})" style="display:flex"><span class="flex-1" style="color:var(--warn)">📎 <b>${n}</b> personel aktif berkasnya belum lengkap</span><span class="sub">Lihat ›</span></button>` : ''; })() : ''}${P_ ? LK.map(l => { const a = P_.filter(r => r.lokasi == l), act = a.filter(r => r.aktif != 'TIDAK AKTIF'), on = new Set(act.map(r => nkey(r.nama))).size, off = a.length - act.length; return `<button class="row" onclick="go('Personel')" style="display:flex"><span class="flex-1 font-semibold">${l}</span><span><b>${on}</b> aktif${off ? ` <span class="sub">· ${off} tidak aktif</span>` : ''}</span></button>`; }).join('') : mem}</div>`;
     const EV = P_ ? persEvents() : [];
     evCard = `<div class="card p-5"><h2 class="h2 mb-2">Ulang tahun &amp; masa kerja</h2>${!P_ ? mem : EV.length ? EV.slice(0, 8).map(e => { const hr = e.days == 0 ? 'HARI INI' : e.days < 0 ? -e.days + ' HARI LALU' : e.days + ' HARI LAGI'; return `<div class="row"><span style="font-size:1.4rem">${e.tipe == 'ultah' ? '🎂' : '🏅'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(String(e.r.nama).trim().toUpperCase())}</span><span class="sub block">${e.tipe == 'ultah' ? 'Ulang tahun ke-' + e.n : e.n + ' tahun bekerja'} · ${e.tgl}</span></span><span class="chip ${e.days <= 0 ? 'c-ok' : 'c-info'}">${hr}</span>${e.tipe == 'ultah' && e.r.hp1 ? `<a class="act ok" style="margin:0 0 0 6px" target="_blank" href="${waHref(e.r.hp1)}?text=${encodeURIComponent('Selamat ulang tahun, ' + String(e.r.nama).trim() + '! Semoga sehat dan sukses selalu. - PT. ANDIKA ENERGINDO')}">WA</a>` : ''}</div>`; }).join('') + (EV.length > 8 ? `<p class="sub pt-2">+${EV.length - 8} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada ulang tahun (14 hari) atau peringatan masa kerja (30 hari) dalam waktu dekat.</p>'}</div>`;
@@ -457,7 +464,7 @@ function view() {
 function fab() {
   const el = $('#fab'), pb = (fn, l) => `<button class="fab-p" onclick="${fn}">${ic('plus')} ${l}</button>`;
   if (cur == 'Tugas' && tv == 'track' && S.tagihan) { el.innerHTML = pb('trform()', 'Tagihan'); return; }
-  if (cur == 'Catatan') { el.innerHTML = pb('cform()', 'Catatan'); return; }
+  if (cur == 'Catatan') { el.innerHTML = cW() ? pb('cform()', 'Catatan') : ''; return; }
   if (cur == 'Kalender') { el.innerHTML = pb('agForm()', 'Agenda'); return; }
   if (cur == 'Dashboard' || cur == 'Tagihan' || cur == 'Surat' || !canW(cur)) { el.innerHTML = ''; return; }
   const noCam = cur == 'Personel' || cur == 'Berkas' || cur == 'Aset';
@@ -479,7 +486,7 @@ function list() {
   const W = canW(n);
   if (n == 'Tugas') seg = ttabs() + seg;
   const act = c.ro && !W ? '' : c.ro
-    ? `<label class="btn btn-pri">${ic('upload', 18)} Upload<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label><button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
+    ? `<label class="btn btn-pri">${ic('upload', 18)} Upload<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label><button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="folderBaru()">${ic('plus', 18)} Folder</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
     : '';
   const menu = `<details class="relative"><summary class="btn">${ic('dots', 18)} Lainnya</summary><div class="card absolute right-0 mt-1 p-1 z-10" style="min-width:180px">
     ${c.ro || n == 'Pengguna' || !W ? '' : `<label class="mi">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`}
@@ -1108,19 +1115,37 @@ async function tdSave(id) {
 async function tdDone(id) { const r = D.Tenggat.find(x => x.id == id); try { await api({ a: 'save', t: 'Tenggat', d: { ...r, status: 'Selesai' } }); await load('Tenggat'); view(); toast('Ditandai selesai ✓'); } catch (e) { toast(e.message, 1); } }
 async function tdDel(id) { const r = D.Tenggat.find(x => x.id == id); if (!confirm('Hapus catatan "' + r.nama + '"?')) return; try { await api({ a: 'del', t: 'Tenggat', id }); await load('Tenggat'); view(); toast('Dihapus'); } catch (e) { toast(e.message, 1); } }
 
+/* ---------- tambah folder di Dokumen (admin & staf) ---------- */
+function folderBaru() {
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Tambah folder</h2><p class="sub mb-3">Folder baru langsung dibuat di Google Drive dan muncul sebagai tab di Dokumen. Nama otomatis huruf besar. Setelah dibuat, admin bisa memberi akses folder ini ke akun lain lewat menu Pengguna.</p>
+  <label class="lbl">Nama folder</label><input id="fnm" class="inp" maxlength="30" placeholder="Contoh: K3" onkeydown="if(event.key=='Enter')folderSimpan()">
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="folderSimpan()">Buat folder</button></div>`;
+  openM();
+}
+async function folderSimpan() {
+  const nama = $('#fnm').value.trim();
+  if (nama.length < 2) return toast('Isi nama folder', 1);
+  $('#sv').textContent = 'Membuat...';
+  try {
+    const r = await api({ a: 'add', t: 'Folder', nama });
+    S = { ...S, ...(await api({ a: 'me' })) }; localStorage.setItem('z_s', JSON.stringify(S));
+    loc = r.nama; closeM(); nav(); view(); toast('Folder ' + r.nama + ' dibuat');
+  } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Buat folder'; }
+}
+
 /* ---------- catatan admin / notepad (hanya admin) ---------- */
 async function catatan() {
-  if (!isAdmin()) return;
+  if (!canSee('Catatan')) return;
   if (!D.Catatan) {
     $('#v').innerHTML = '<p class="sub py-16 text-center">Memuat catatan…</p>';
     try { await load('Catatan'); } catch (e) { if (cur == 'Catatan') $('#v').innerHTML = `<div class="card p-5"><b>Gagal memuat catatan.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="catatan()">Coba lagi</button></div>`; return; }
     if (cur != 'Catatan') return;
   }
   const A = D.Catatan.slice().sort((a, b) => (b.urgent == 'ya') - (a.urgent == 'ya') || String(b.diubah).localeCompare(String(a.diubah)));
-  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Catatan Admin</h1><p class="sub">${A.length} catatan · hanya admin yang bisa melihat halaman ini</p></div><div class="hidden md:flex"><button class="btn btn-pri" onclick="cform()">${ic('plus', 18)} Tambah</button></div></div>
+  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Catatan Admin</h1><p class="sub">${A.length} catatan · hanya admin dan akun yang diberi izin yang bisa melihat halaman ini${cW() ? '' : ' (hanya lihat)'}</p></div>${cW() ? `<div class="hidden md:flex"><button class="btn btn-pri" onclick="cform()">${ic('plus', 18)} Tambah</button></div>` : ''}</div>
   <div class="grid md:grid-cols-2 gap-3">${A.length ? A.map(r => `<div class="card p-4" style="${r.urgent == 'ya' ? 'border-left:4px solid var(--bad)' : ''}"><div class="flex justify-between items-start gap-2"><div class="font-semibold" style="word-break:break-word">${esc(r.judul) || '(tanpa judul)'}</div>${r.urgent == 'ya' ? '<span class="chip c-bad">URGENT</span>' : ''}</div>
     <div class="mt-2" style="white-space:pre-wrap;word-break:break-word">${esc(r.isi)}</div><div class="sub mt-2" style="font-size:11px">${esc(r.diubah)} · ${esc(r.oleh)}</div>
-    <div class="mt-2"><button class="act" onclick="ccopy('${r.id}')">📋 Salin</button><button class="act" onclick="cform('${r.id}')">Ubah</button><button class="act bad" onclick="cdel('${r.id}')">Hapus</button></div></div>`).join('') : '<div class="text-center py-12 sub col-span-full">Belum ada catatan.<br>Klik <b>+ Tambah</b> untuk menyimpan akun atau hal urgent.</div>'}</div>
+    <div class="mt-2"><button class="act" onclick="ccopy('${r.id}')">📋 Salin</button>${cW() ? `<button class="act" onclick="cform('${r.id}')">Ubah</button><button class="act bad" onclick="cdel('${r.id}')">Hapus</button>` : ''}</div></div>`).join('') : '<div class="text-center py-12 sub col-span-full">Belum ada catatan.' + (cW() ? '<br>Klik <b>+ Tambah</b> untuk menyimpan akun atau hal urgent.' : '') + '</div>'}</div>
   <p class="sub mt-4">Catatan tersimpan di tab "Catatan" pada spreadsheet "Zona2Psw Data". Siapa pun yang punya akses ke spreadsheet itu bisa membacanya, jadi jangan bagikan spreadsheetnya sembarangan.</p>`;
 }
 function cform(id) {
@@ -1166,7 +1191,7 @@ async function laporan() {
   sec('DOKUMEN & FOTO', [['File diunggah bulan ini', docs.length]].concat(myLoks().map(l => ['  - ' + l, docs.filter(r => lokOf(r) == l).length])));
   if (hasPers()) {
     const P_ = D.Personel || [];
-    sec('PERSONEL (kondisi saat dicetak)', myLoks().filter(l => l != 'BERSAMA').map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return [l, on + ' aktif, ' + (a.length - on) + ' tidak aktif']; }));
+    sec('PERSONEL (kondisi saat dicetak)', myLoks().filter(l => REG_L.includes(l)).map(l => { const a = P_.filter(r => r.lokasi == l), on = a.filter(r => r.aktif != 'TIDAK AKTIF').length; return [l, on + ' aktif, ' + (a.length - on) + ' tidak aktif']; }));
     sec('BERKAS PERSONEL', [['Diunggah bulan ini', bUp.length], ['Kedaluwarsa (per hari ini)', bEx.filter(f => bxInfo(f).st == 'lewat').length], ['Akan habis dalam 30 hari', bEx.filter(f => bxInfo(f).st == 'dekat').length]]);
   }
   if (S.tagihan) { const A = D.Tracker || []; sec('TRACKER TAGIHAN', [['Jumlah periode', A.length], ['Total nilai (Rp)', A.reduce((x, r) => x + (Number(r.nilai) || 0), 0).toLocaleString('id-ID')]]); }
@@ -1229,7 +1254,8 @@ function openForm(id) {
   const c = T[cur], r = id ? { ...D[cur].find(x => x.id == id) } : {};
   if (cur == 'Tugas' || cur == 'Aset') r.lokasi = r.lokasi || (isAdmin() ? 'BERSAMA' : (myLoks().includes(loc) ? loc : myLoks()[0]));
   if (cur == 'Pengguna' && r.stok === '') r.stok = 'tidak';
-  const fbox = cur == 'Pengguna' ? `<div><label class="lbl">Folder yang boleh dibuka</label><div class="flex flex-wrap gap-3">${['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'].map(l => `<label class="flex items-center gap-2"><input type="checkbox" data-f="${l}" ${String(r.folder || '').split(',').map(x => x.trim()).includes(l) ? 'checked' : ''} style="width:18px;height:18px"> ${l}</label>`).join('')}</div><p class="sub mt-1">Admin otomatis bisa semua folder. Tamu: pilih BERSAMA saja. Personel/berkas mengikuti Talang Padang / Kota Agung.</p><label class="flex items-center gap-2 mt-3"><input type="checkbox" id="tgb" ${r.tagihan == 'ya' ? 'checked' : ''} style="width:18px;height:18px"> Boleh membuka halaman <b>Tagihan</b></label></div>` : '';
+  if (cur == 'Pengguna' && !r.catatan) r.catatan = 'tidak';
+  const fbox = cur == 'Pengguna' ? `<div><label class="lbl">Folder yang boleh dibuka</label><div class="flex flex-wrap gap-3">${locList().filter(l => l != 'PERSONEL').map(l => `<label class="flex items-center gap-2"><input type="checkbox" data-f="${l}" ${String(r.folder || '').split(',').map(x => x.trim()).includes(l) ? 'checked' : ''} style="width:18px;height:18px"> ${l}</label>`).join('')}</div><p class="sub mt-1">Admin otomatis bisa semua folder. Tamu: pilih BERSAMA saja. Personel/berkas mengikuti Talang Padang / Kota Agung.</p><label class="flex items-center gap-2 mt-3"><input type="checkbox" id="tgb" ${r.tagihan == 'ya' ? 'checked' : ''} style="width:18px;height:18px"> Boleh membuka halaman <b>Tagihan</b></label></div>` : '';
   $('#mb').innerHTML = `<h2 class="h2 mb-4">${id ? 'Ubah' : 'Tambah'} ${c.label.toLowerCase()}</h2><div class="grid gap-3">${(c.fcols || c.cols).map(([k, l, t, o]) => `<div><label class="lbl">${l}</label>${t == 'select'
     ? `<select data-k="${k}" class="inp">${(k == 'lokasi' ? myLoks() : o).map(v => `<option ${r[k] == v ? 'selected' : ''}>${v}</option>`).join('')}</select>`
     : `<input data-k="${k}" type="${t || 'text'}" value="${esc(r[k])}" class="inp">`}</div>`).join('')}${fbox}${cur == 'Tugas' ? `<div><label class="lbl">Lampiran (foto, Excel, PDF, Word)</label><input id="fl" type="file" multiple accept=".jpg,.jpeg,.png,.heic,.pdf,.xls,.xlsx,.csv,.doc,.docx" class="inp"></div>` : ''}</div>
@@ -1239,7 +1265,7 @@ function openForm(id) {
 async function save(id) {
   const d = id ? { id } : {};
   document.querySelectorAll('#mb [data-k]').forEach(e => d[e.dataset.k] = e.value);
-  if (cur == 'Pengguna') { d.folder = [...document.querySelectorAll('#mb [data-f]:checked')].map(e => e.dataset.f).join(', '); if (d.stok == 'tidak') d.stok = ''; d.tagihan = $('#tgb') && $('#tgb').checked ? 'ya' : ''; }
+  if (cur == 'Pengguna') { d.folder = [...document.querySelectorAll('#mb [data-f]:checked')].map(e => e.dataset.f).join(', '); if (d.stok == 'tidak') d.stok = ''; if (d.catatan == 'tidak') d.catatan = ''; d.tagihan = $('#tgb') && $('#tgb').checked ? 'ya' : ''; }
   $('#sv').textContent = 'Menyimpan...';
   const fs = cur == 'Tugas' && $('#fl') ? [...$('#fl').files] : [];
   try {
