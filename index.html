@@ -240,6 +240,8 @@ function toast(m, err) {
   const e = document.createElement('div'); if (err) e.className = 'err';
   e.textContent = m; $('#toast').appendChild(e); setTimeout(() => e.remove(), 3500);
 }
+document.addEventListener('dragover', e => { if (cur == 'Dokumen' && dsub && e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', e => { if (cur == 'Dokumen' && (dsub || loc == 'PERSONEL') && canW('Dokumen') && e.dataTransfer && e.dataTransfer.files.length) { e.preventDefault(); upload([...e.dataTransfer.files]); } });
 const openM = (w, caps) => { $('#mb').style.maxWidth = w || ''; $('#mb').classList.toggle('caps', !!caps); $('#modal').classList.remove('hidden'); };
 const closeM = () => $('#modal').classList.add('hidden');
 // klik area luar / Esc hanya menutup modal yang TIDAK berisi form (supaya ketikan tidak hilang)
@@ -277,6 +279,26 @@ async function boot() {
   try { await Promise.all(Object.keys(T).filter(canSee).map(load).concat([load('Subfolder').catch(() => { D.Subfolder = []; })].concat(canSee('Tugas') ? [load('Komentar').catch(() => { D.Komentar = []; }), load('Tenggat').catch(() => { D.Tenggat = []; }), load('Agenda').catch(() => { D.Agenda = []; })] : []))); } catch (e) { toast(e.message, 1); }
   go('Dashboard');
 }
+/* ---------- segarkan data otomatis (tanpa refresh manual) ---------- */
+const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Aset: ['Aset'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
+let arBusy = 0, arLast = Date.now();
+async function autoRefresh() {
+  if (!S || !S.token || arBusy || upBusy || document.hidden) return;
+  const ks = (AR[cur] || []).filter(k => D[k] !== undefined);
+  if (!ks.length || !$('#modal').classList.contains('hidden')) return;
+  const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; // jangan ganggu yang sedang mengetik
+  arBusy = 1; const pg = cur;
+  try {
+    const sebelum = ks.map(k => JSON.stringify(D[k])).join('|');
+    await Promise.all(ks.map(load));
+    arLast = Date.now();
+    if (cur == pg && !upBusy && $('#modal').classList.contains('hidden') && ks.map(k => JSON.stringify(D[k])).join('|') != sebelum) view(); // gambar ulang hanya kalau ada yang berubah
+  } catch (e) { /* gagal diam-diam, coba lagi di putaran berikutnya */ }
+  finally { arBusy = 0; }
+}
+setInterval(autoRefresh, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - arLast > 30000) autoRefresh(); });
+
 function umenu() { $('#um').classList.toggle('hidden'); }
 function go(t, o = {}) {
   cur = t; dsub = o.sub || ''; { const g = grpOf(t); if (g) GL[g.id] = t; } q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; pk = o.pk || ''; if (o.loc) loc = o.loc;
@@ -487,7 +509,7 @@ function list() {
   if (n == 'Tugas') seg = ttabs() + seg;
   const upOk = c.ro && W && (loc == 'PERSONEL' || !!dsub); // upload hanya di dalam folder
   const act = c.ro && !W ? '' : c.ro
-    ? `${upOk ? `<label class="btn btn-pri">${ic('upload', 18)} Upload<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label>` : ''}<button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
+    ? `${upOk ? `<label class="btn btn-pri">${ic('upload', 18)} Upload (banyak file)<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label>` : ''}<button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
     : '';
   const menu = `<details class="relative"><summary class="btn">${ic('dots', 18)} Lainnya</summary><div class="card absolute right-0 mt-1 p-1 z-10" style="min-width:180px">
     ${c.ro || n == 'Pengguna' || !W ? '' : `<label class="mi">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`}
@@ -1349,19 +1371,37 @@ function prep(f) {
     i.src = URL.createObjectURL(f);
   });
 }
-async function upload(files, o = {}) {
+let upBusy = 0;
+const upBar = (t, pct) => { let e = $('#upp'); if (t == null) { if (e) e.remove(); return; } if (!e) { e = document.createElement('div'); e.id = 'upp'; e.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:90;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:12px 16px;min-width:260px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)'; document.body.appendChild(e); } e.innerHTML = `<div class="text-sm font-semibold">${esc(t)}</div><div class="bar mt-2"><i style="width:${pct}%;background:var(--brand)"></i></div>`; };
+async function upload(files, o = {}) { // banyak file sekaligus: dikirim per kelompok, bukan satu per satu
+  files = [...files]; if (!files.length || upBusy) return;
   const p = o.p ?? ($('#pr') ? $('#pr').value.trim() : ''), k = o.k ?? ($('#kt') ? $('#kt').value : 'Foto'), L = o.loc ?? loc;
-  let n = 0;
-  for (const f of files) {
-    try {
-      toast('Mengunggah ' + f.name + '...');
-      const x = await prep(f);
-      if (o.prefix) x.name = o.prefix + ' ' + stamp() + (n++ ? ' ' + n : '') + '.jpg';
-      const r = await api({ a: 'up', ...x, proyek: p, kategori: k, lokasi: L == 'PERSONEL' ? 'PERSONEL' : '', pref: L, dest: o.dest ?? (L == 'PERSONEL' ? '' : L), sub: o.sub ?? (L == 'PERSONEL' ? '' : dsub) });
-      loc = r.lokasi; dsub = r.sub || ''; toast('Tersimpan di ' + r.lokasi + (r.sub ? ' › ' + r.sub : ''));
-    } catch (e) { toast(e.message, 1); }
-  }
-  await load('Dokumen'); view(); toast('Upload selesai');
+  const base = { proyek: p, kategori: k, lokasi: L == 'PERSONEL' ? 'PERSONEL' : '', pref: L, dest: o.dest ?? (L == 'PERSONEL' ? '' : L), sub: o.sub ?? (L == 'PERSONEL' ? '' : dsub) };
+  upBusy = 1; const tot = files.length, gagal = []; let ok = 0, n = 0, last = null;
+  try {
+    const ready = [];
+    for (const f of files) {
+      upBar('Menyiapkan file ' + (ready.length + gagal.length + 1) + ' dari ' + tot + '...', (ready.length + gagal.length) / tot * 40);
+      try { const x = await prep(f); if (o.prefix) x.name = o.prefix + ' ' + stamp() + (n++ ? ' ' + n : '') + '.jpg'; ready.push(x); } catch (e) { gagal.push(f.name + ': ' + e.message); }
+    }
+    const groups = []; let cur_ = [], sz = 0;
+    for (const x of ready) { if (cur_.length && (sz + x.data.length > 5e6 || cur_.length >= 10)) { groups.push(cur_); cur_ = []; sz = 0; } cur_.push(x); sz += x.data.length; }
+    if (cur_.length) groups.push(cur_);
+    let sent = 0;
+    for (const g of groups) {
+      upBar('Mengunggah ' + (sent + 1) + '-' + (sent + g.length) + ' dari ' + ready.length + ' file...', 40 + sent / Math.max(1, ready.length) * 60);
+      try {
+        const r = await api({ a: 'upn', ...base, files: g });
+        (r.hasil || []).forEach(h => { if (h.ok) { ok++; last = h; } else gagal.push(h.name + ': ' + h.error); });
+      } catch (e) { g.forEach(x => gagal.push(x.name + ': ' + e.message)); }
+      sent += g.length;
+    }
+  } finally { upBusy = 0; upBar(null); }
+  if (last) { loc = last.lokasi; dsub = last.sub || ''; }
+  try { await load('Dokumen'); } catch (e) {}
+  view();
+  if (ok) toast(ok + ' file tersimpan' + (last ? ' di ' + last.lokasi + (last.sub ? ' › ' + last.sub : '') : ''));
+  if (gagal.length) toast(gagal.length + ' file gagal: ' + gagal.slice(0, 3).join(' | '), 1);
 }
 function camSheet(keep) {
   if (!keep) {
