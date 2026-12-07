@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a2a5e">
-<title>PT. ANDIKA ENERGINDO — Panel Kantor</title>
+<title>PT. ANDIKA ENERGINDO — Zona2PSW Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -63,6 +63,10 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .kunit{font-size:.85rem;color:var(--mute)}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;font-size:.82rem;font-weight:600;color:var(--brand)}
 .tile:hover{background:var(--soft)}
+.rwl{padding:0 20px}.rw{display:grid;grid-template-columns:230px 1fr auto;gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid var(--line)}.rw.last{border-bottom:0}
+.rwk{display:flex;flex-direction:column;gap:6px}.rb{display:block;background:var(--brand);color:#fff;font-weight:700;font-size:.72rem;letter-spacing:.04em;text-align:center;padding:5px 12px;border-radius:4px;text-transform:uppercase}
+.rwt{text-align:right;font-weight:600;font-size:.8rem;line-height:1.35}.rwb{font-size:.88rem;line-height:1.5;word-break:break-word}.rwa{white-space:nowrap}
+@media(max-width:700px){.rw{grid-template-columns:1fr;gap:8px}.rwt{text-align:left}.rwk{flex-direction:row;align-items:center;justify-content:space-between}.rb{flex:1}}
 .pin{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border-top:4px solid var(--c,var(--brand));text-align:left;cursor:pointer;color:var(--ink);transition:transform .15s,box-shadow .15s}
 .pin:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(10,42,94,.12)}
 .pin .pi{color:var(--c,var(--brand))}.pin b{font-size:.95rem}.pin span.sub{font-size:.78rem;line-height:1.25}
@@ -196,7 +200,7 @@ const P = {
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const paintIcons = () => document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 20));
 
-let tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', camSub = '', dsub = '', gsRes = [], bk = '', bp = '', bx = '', pk = '', bWait = 0, homeWarm = 0, homeDone = 0;
+let trId = '', tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', camSub = '', dsub = '', gsRes = [], bk = '', bp = '', bx = '', pk = '', bWait = 0, homeWarm = 0, homeDone = 0;
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -284,7 +288,7 @@ const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda'], Tugas: ['Tuga
 let arBusy = 0, arLast = Date.now();
 async function autoRefresh() {
   if (!S || !S.token || arBusy || upBusy || document.hidden) return;
-  const ks = (AR[cur] || []).filter(k => D[k] !== undefined);
+  const ks = ((cur == 'Tugas' && tv == 'track') ? ['Tracker', 'Riwayat'] : (AR[cur] || [])).filter(k => D[k] !== undefined);
   if (!ks.length || !$('#modal').classList.contains('hidden')) return;
   const a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; // jangan ganggu yang sedang mengetik
   arBusy = 1; const pg = cur;
@@ -485,7 +489,7 @@ function view() {
 }
 function fab() {
   const el = $('#fab'), pb = (fn, l) => `<button class="fab-p" onclick="${fn}">${ic('plus')} ${l}</button>`;
-  if (cur == 'Tugas' && tv == 'track' && S.tagihan) { el.innerHTML = pb('trform()', 'Tagihan'); return; }
+  if (cur == 'Tugas' && tv == 'track' && S.tagihan) { el.innerHTML = trId ? pb('rform()', 'Riwayat') : pb('trform()', 'Tagihan'); return; }
   if (cur == 'Catatan') { el.innerHTML = cW() ? pb('cform()', 'Catatan') : ''; return; }
   if (cur == 'Kalender') { el.innerHTML = pb('agForm()', 'Agenda'); return; }
   if (cur == 'Dashboard' || cur == 'Tagihan' || cur == 'Surat' || !canW(cur)) { el.innerHTML = ''; return; }
@@ -927,23 +931,61 @@ async function tdl(id) {
 }
 
 /* ---------- tracker tagihan (daftar progres tagihan bulanan; khusus akun dengan izin Tagihan) ---------- */
-const ttabs = () => S.tagihan ? `<div class="flex gap-2 mb-3">${[['list', 'Daftar Tugas'], ['track', 'Tracker Tagihan']].map(([v, l]) => `<button class="seg-b ${tv == v ? 'on' : ''}" onclick="tv='${v}';view()">${l}</button>`).join('')}</div>` : '';
+const ttabs = () => S.tagihan ? `<div class="flex gap-2 mb-3">${[['list', 'Daftar Tugas'], ['track', 'Tracker Tagihan']].map(([v, l]) => `<button class="seg-b ${tv == v ? 'on' : ''}" onclick="tv='${v}';trId='';view()">${l}</button>`).join('')}</div>` : '';
 const rp = v => v === '' || v == null || isNaN(Number(v)) ? esc(v) : Number(v).toLocaleString('id-ID');
 const dmy = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] + '/' + m[1] : esc(v || ''); };
 async function tracker() {
-  if (!D.Tracker) {
+  if (!D.Tracker || !D.Riwayat) {
     $('#v').innerHTML = ttabs() + '<p class="sub py-16 text-center">Memuat tracker…</p>';
-    try { await load('Tracker'); } catch (e) { if (cur == 'Tugas' && tv == 'track') $('#v').innerHTML = ttabs() + `<div class="card p-5"><b>Gagal memuat tracker.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="tracker()">Coba lagi</button></div>`; return; }
+    try { await Promise.all([load('Tracker'), load('Riwayat').catch(() => { D.Riwayat = []; })]); } catch (e) { if (cur == 'Tugas' && tv == 'track') $('#v').innerHTML = ttabs() + `<div class="card p-5"><b>Gagal memuat tracker.</b><p class="sub mt-1">${esc(e.message)}</p><button class="btn mt-3" onclick="tracker()">Coba lagi</button></div>`; return; }
     if (cur != 'Tugas' || tv != 'track') return;
   }
-  const A = D.Tracker;
+  if (trId) return trDetail();
+  const A = D.Tracker, nR = id => (D.Riwayat || []).filter(x => x.tracker == id).length;
   $('#v').innerHTML = `${ttabs()}<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Tracker Tagihan</h1><p class="sub">${A.length} periode</p></div>
     <div class="flex gap-2"><button class="btn" onclick="trdl()">⬇ <span class="hidden sm:inline">Download Excel</span></button><div class="hidden md:flex"><button class="btn btn-pri" onclick="trform()">${ic('plus', 18)} Tambah</button></div></div></div>
-  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>No</th><th>Periode tagihan</th><th style="text-align:right">Nilai</th><th>Posisi hari ini</th><th>Target posisi Senin</th><th>Target masuk VIP</th><th>PIC</th><th></th></tr></thead><tbody>${A.length ? A.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.periode)}</b></td><td style="text-align:right;white-space:nowrap">${rp(r.nilai)}</td><td>${esc(r.posisi)}</td><td>${esc(r.target_senin)}</td><td style="white-space:nowrap">${dmy(r.target_vip)}</td><td>${esc(r.pic)}</td><td style="text-align:right;white-space:nowrap"><button class="act" onclick="trform('${r.id}')">Ubah</button><button class="act bad" onclick="trdel('${r.id}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="8"><div class="text-center py-10 sub">Belum ada data.<br>Klik <b>+ Tambah</b> untuk mencatat periode tagihan.</div></td></tr>'}</tbody></table></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>No</th><th>Periode tagihan</th><th style="text-align:right">Nilai</th><th>Posisi hari ini</th><th>Target posisi Senin</th><th>Target masuk VIP</th><th>PIC</th><th></th></tr></thead><tbody>${A.length ? A.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.periode)}</b></td><td style="text-align:right;white-space:nowrap">${rp(r.nilai)}</td><td>${esc(r.posisi)}</td><td>${esc(r.target_senin)}</td><td style="white-space:nowrap">${dmy(r.target_vip)}</td><td>${esc(r.pic)}</td><td style="text-align:right;white-space:nowrap"><button class="act" style="color:var(--brand);font-weight:700" onclick="trId='${r.id}';view()">Riwayat (${nR(r.id)})</button><button class="act" onclick="trform('${r.id}')">Ubah</button><button class="act bad" onclick="trdel('${r.id}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="8"><div class="text-center py-10 sub">Belum ada data.<br>Klik <b>+ Tambah</b> untuk mencatat periode tagihan.</div></td></tr>'}</tbody></table></div>
   <div class="md:hidden grid gap-3">${A.length ? A.map((r, i) => `<div class="card p-4"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${i + 1}. ${esc(r.periode)}</div><b>${rp(r.nilai)}</b></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-sm"><div><div class="sub" style="font-size:11px">Posisi hari ini</div>${esc(r.posisi)}</div><div><div class="sub" style="font-size:11px">Target posisi Senin</div>${esc(r.target_senin)}</div><div><div class="sub" style="font-size:11px">Target masuk VIP</div>${dmy(r.target_vip)}</div><div><div class="sub" style="font-size:11px">PIC</div>${esc(r.pic)}</div></div>
-    <div class="mt-3"><button class="act" onclick="trform('${r.id}')">Ubah</button><button class="act bad" onclick="trdel('${r.id}')">Hapus</button></div></div>`).join('') : '<div class="text-center py-10 sub">Belum ada data.</div>'}</div>
+    <div class="mt-3"><button class="act" style="color:var(--brand);font-weight:700" onclick="trId='${r.id}';view()">Riwayat (${nR(r.id)})</button><button class="act" onclick="trform('${r.id}')">Ubah</button><button class="act bad" onclick="trdel('${r.id}')">Hapus</button></div></div>`).join('') : '<div class="text-center py-10 sub">Belum ada data.</div>'}</div>
   <p class="sub mt-4">Tersimpan di tab "Tracker" pada spreadsheet. Khusus akun yang diberi izin Tagihan.</p>`;
+}
+/* riwayat status per periode: garis waktu (tahap, tanggal & jam, keterangan) */
+const RTAHAP = ['PERSETUJUAN USER', 'TAX ADMIN', 'VERIFIKASI TAGIHAN', 'VERIFIKASI HARDCOPY TAGIHAN', 'VERIFIKASI USER UID', 'IPMS (BAPP)'];
+const riw = id => (D.Riwayat || []).filter(x => x.tracker == id).sort((a, b) => String(a.waktu).localeCompare(String(b.waktu)));
+function trDetail() {
+  const r = (D.Tracker || []).find(x => x.id == trId);
+  if (!r) { trId = ''; return tracker(); }
+  const L = riw(trId);
+  $('#v').innerHTML = `${ttabs()}<div class="flex items-center justify-between gap-2 mb-4 flex-wrap"><button class="btn" onclick="trId='';view()">◀ KEMBALI</button><button class="btn btn-pri" onclick="rform()">${ic('plus', 18)} Tambah riwayat</button></div>
+  <div class="card p-4 mb-3"><div class="flex justify-between gap-3 flex-wrap"><div><div class="sub">Periode tagihan</div><h1 class="h1">${esc(r.periode)}</h1></div><div style="text-align:right"><div class="sub">Nilai</div><b>Rp ${rp(r.nilai) || '-'}</b></div></div>
+    <div class="sub mt-2">Posisi saat ini: <b style="color:var(--ink)">${esc(r.posisi) || '-'}</b>${r.pic ? ' · PIC: ' + esc(r.pic) : ''}${r.target_vip ? ' · Target masuk VIP: ' + dmy(r.target_vip) : ''}</div></div>
+  <div class="card rwl">${L.length ? L.map((x, i) => { const [d, j] = String(x.waktu).split(' '); return `<div class="rw${i == L.length - 1 ? ' last' : ''}"><div class="rwk"><span class="rb">${esc(x.tahap)}</span><div class="rwt">${dmy(d)}${j ? '<br>' + esc(j) : ''}</div></div><div class="rwb">${x.ket ? esc(x.ket) : '<span class="sub">(tanpa keterangan)</span>'}${x.oleh ? `<div class="sub" style="font-size:11px;margin-top:4px">dicatat oleh ${esc(x.oleh)}</div>` : ''}</div><div class="rwa"><button class="act" onclick="rform('${x.id}')">Ubah</button><button class="act bad" onclick="rdel('${x.id}')">Hapus</button></div></div>`; }).join('') : '<div class="text-center py-10 sub">Belum ada riwayat.<br>Klik <b>+ Tambah riwayat</b> untuk mencatat tahap pertama.</div>'}</div>
+  <div class="mt-4"><button class="btn" onclick="trId='';view()">— TUTUP</button></div>`;
+}
+function rform(id) {
+  const x = id ? (D.Riwayat || []).find(y => y.id == id) : null, now = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16);
+  const pos = [...new Set(RTAHAP.concat((D.Riwayat || []).map(y => y.tahap).filter(Boolean)))];
+  $('#mb').innerHTML = `<h2 class="h2 mb-4">${id ? 'Ubah' : 'Tambah'} riwayat</h2><div class="grid gap-3">
+    <div><label class="lbl">Tahap</label><input id="rt" class="inp" list="rtl" value="${esc(x ? x.tahap : '')}" placeholder="Pilih atau ketik tahap"><datalist id="rtl">${pos.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
+    <div><label class="lbl">Tanggal dan jam</label><input id="rw" type="datetime-local" class="inp" value="${x ? String(x.waktu).replace(' ', 'T') : now}"></div>
+    <div><label class="lbl">Keterangan</label><textarea id="rk" class="inp" rows="4" maxlength="500" placeholder="Contoh: User Approver menyetujui dokumen - NAMA - JABATAN">${esc(x ? x.ket : '')}</textarea></div></div>
+  <p class="sub mt-2">Kolom "Posisi hari ini" otomatis mengikuti tahap terbaru.</p>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="rsave('${id || ''}')">Simpan</button></div>`;
+  openM('', 1);
+}
+async function rsave(id) {
+  const d = { tahap: $('#rt').value.trim(), waktu: $('#rw').value, ket: $('#rk').value.trim() };
+  if (!d.tahap) return toast('Tahap wajib diisi', 1);
+  if (id) d.id = id; else d.tracker = trId;
+  $('#sv').textContent = 'Menyimpan...';
+  try { await api({ a: 'save', t: 'Riwayat', d }); await Promise.all([load('Riwayat'), load('Tracker')]); closeM(); view(); toast('Riwayat tersimpan'); }
+  catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
+}
+async function rdel(id) {
+  const x = (D.Riwayat || []).find(y => y.id == id);
+  if (!confirm('Hapus riwayat "' + x.tahap + '"?')) return;
+  try { await api({ a: 'del', t: 'Riwayat', id }); await Promise.all([load('Riwayat'), load('Tracker')]); view(); toast('Dihapus'); } catch (e) { toast(e.message, 1); }
 }
 function trform(id) {
   const r = id ? D.Tracker.find(x => x.id == id) : {};
@@ -970,7 +1012,11 @@ async function trdel(id) {
 function trdl() {
   const A = D.Tracker || [];
   if (!A.length) return toast('Belum ada data untuk didownload', 1);
-  xlsxFrom([['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TARGET POSISI SENIN', 'TARGET MASUK VIP', 'PIC']].concat(A.map((r, i) => [String(i + 1), r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), r.pic].map(x => String(x ?? '')))), 'Tracker_Tagihan_' + TODAY + '.xlsx', 'Tracker Tagihan');
+  const nm = id => (A.find(r => r.id == id) || {}).periode || '';
+  xlsxBook([
+    { title: 'Tracker Tagihan', rows: [['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TARGET POSISI SENIN', 'TARGET MASUK VIP', 'PIC']].concat(A.map((r, i) => [String(i + 1), r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), r.pic].map(x => String(x ?? '')))) },
+    { title: 'Riwayat Status', rows: [['NO', 'PERIODE TAGIHAN', 'TAHAP', 'TANGGAL', 'JAM', 'KETERANGAN', 'DICATAT OLEH']].concat((D.Riwayat || []).slice().sort((a, b) => nm(a.tracker).localeCompare(nm(b.tracker)) || String(a.waktu).localeCompare(String(b.waktu))).map((x, i) => { const [d, j] = String(x.waktu).split(' '); return [String(i + 1), nm(x.tracker), x.tahap, dmy(d), j || '', x.ket, x.oleh].map(v => String(v ?? '')); })) }
+  ], 'Tracker_Tagihan_' + TODAY + '.xlsx');
 }
 
 async function cadang() {
