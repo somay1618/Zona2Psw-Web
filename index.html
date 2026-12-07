@@ -63,6 +63,9 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .kunit{font-size:.85rem;color:var(--mute)}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;font-size:.82rem;font-weight:600;color:var(--brand)}
 .tile:hover{background:var(--soft)}
+.trb{padding:12px 0;border-top:1px solid var(--line);cursor:pointer}.trb:first-of-type{border-top:0}
+.bw{margin-top:8px}.bwk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bwk .rb{text-align:left;display:inline-block}.bwt{font-size:11px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.bwb{font-size:11.5px;line-height:1.45;color:var(--mute);text-transform:none;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rwl{padding:0;overflow:hidden;--tl:#00a3b8;--tld:#0b6478}
 .rw{display:grid;grid-template-columns:214px 1fr auto;column-gap:12px;align-items:start;padding:16px 20px 16px 56px;border-bottom:1px solid var(--line)}.rw.last{border-bottom:0}
 .rwk{display:flex;flex-direction:column;gap:7px}
@@ -291,7 +294,7 @@ async function boot() {
   go('Dashboard');
 }
 /* ---------- segarkan data otomatis (tanpa refresh manual) ---------- */
-const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Aset: ['Aset'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
+const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda', 'Tracker', 'Riwayat'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Aset: ['Aset'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
 let arBusy = 0, arLast = Date.now();
 async function autoRefresh() {
   if (!S || !S.token || arBusy || upBusy || document.hidden) return;
@@ -437,7 +440,9 @@ function home() {
   }
   if (S.tagihan) {
     const A = D.Tracker, tot = (A || []).reduce((x, r) => x + (Number(r.nilai) || 0), 0);
-    trCard = `<div class="card p-5"><h2 class="h2 mb-2">Tracker tagihan</h2>${!A ? mem : A.length ? `<div class="flex justify-between mb-1"><span class="sub">${A.length} periode</span><b>Rp ${tot.toLocaleString('id-ID')}</b></div>` + A.slice(-4).reverse().map(r => `<button class="row" onclick="go('Tugas',{tv:'track'})"><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(r.periode)}</span><span class="sub block truncate">${esc(r.posisi) || '-'}</span></span><b>${rp(r.nilai)}</b></button>`).join('') : '<p class="sub py-4">Belum ada data tracker.</p>'}</div>`;
+    const rv = id => (D.Riwayat || []).filter(x => x.tracker == id).sort((a, b) => String(a.waktu).localeCompare(String(b.waktu)));
+    const mini = x => { const [d, j] = String(x.waktu).split(' '); return `<div class="bw"><div class="bwk"><span class="rb">${esc(x.tahap)}</span><span class="bwt">${esc(d)}${j ? ' · ' + esc(j) : ''}</span></div><div class="bwb">${esc(x.ket)}</div></div>`; };
+    trCard = `<div class="card p-5" style="--tl:#00a3b8"><div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Tracker tagihan</h2><button class="act" style="margin:0" onclick="go('Tugas',{tv:'track'})">Lihat semua</button></div>${!A ? mem : A.length ? `<div class="flex justify-between mb-2"><span class="sub">${A.length} periode</span><b>Rp ${tot.toLocaleString('id-ID')}</b></div>` + A.slice(-4).reverse().map(r => { const L = rv(r.id).slice(-2); return `<div class="trb" onclick="go('Tugas',{tv:'track'})"><div class="flex justify-between gap-2 items-baseline"><b class="truncate">${esc(r.periode)}</b><b style="white-space:nowrap">${rp(r.nilai)}</b></div>${L.length ? L.map(mini).join('') : `<div class="sub" style="font-size:12px;text-transform:none">Posisi: ${esc(r.posisi) || '-'} · belum ada riwayat</div>`}</div>`; }).join('') : '<p class="sub py-4">Belum ada data tracker.</p>'}</div>`;
   }
   const pins = pinGet(), pinCard = pinOpts().length > 1 ? `<div class="mb-4"><div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Pintasan</h2><button class="act" style="margin:0" onclick="pinForm()">Atur</button></div>
     <div class="grid grid-cols-2 md:grid-cols-3 gap-3">${pins.map(k => `<button class="card pin" style="--c:${PIN[k][1]}" onclick="go('${k}')"><span class="pi">${ic(NI[k], 26)}</span><b>${NL[k]}</b><span class="sub">${PIN[k][0]}</span></button>`).join('')}</div></div>` : '';
@@ -461,7 +466,7 @@ function home() {
     const AS_ = (D.Aset || []).flatMap(a => [['pajak', 'Pajak / STNK'], ['kir', 'KIR / kalibrasi'], ['servis', 'Servis']].map(([k, l]) => ({ a, l, d: String(a[k] || '').slice(0, 10) })).filter(x => x.d && dDiff(x.d) <= 30)).sort((x, y) => x.d.localeCompare(y.d));
     asCard = `<div class="card p-5"><h2 class="h2 mb-2">Kendaraan &amp; alat jatuh tempo</h2>${AS_.length ? AS_.slice(0, 5).map(x => { const dd = dDiff(x.d); return `<button class="row" onclick="go('Aset')"><span class="chip ${dd < 0 ? 'c-bad' : 'c-warn'}">${dd < 0 ? 'LEWAT' : dd + ' HARI'}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(x.a.nama)}${x.a.nomor ? ' · ' + esc(x.a.nomor) : ''}</span><span class="sub block">${x.l} · ${dmy(x.d)}</span></span></button>`; }).join('') + (AS_.length > 5 ? `<p class="sub pt-2">+${AS_.length - 5} lainnya</p>` : '') : '<p class="sub py-4">Tidak ada yang jatuh tempo dalam 30 hari.</p>'}</div>`;
   }
-  if (!homeWarm && (hasPers() || S.tagihan)) { homeWarm = 1; Promise.all([hasPers() && warm('Personel'), hasPers() && warm('Berkas'), S.tagihan && warm('Tracker')].filter(Boolean)).then(() => { homeDone = 1; if (cur == 'Dashboard') home(); }); }
+  if (!homeWarm && (hasPers() || S.tagihan)) { homeWarm = 1; Promise.all([hasPers() && warm('Personel'), hasPers() && warm('Berkas'), S.tagihan && warm('Tracker'), S.tagihan && warm('Riwayat')].filter(Boolean)).then(() => { homeDone = 1; if (cur == 'Dashboard') home(); }); }
   $('#v').innerHTML = `<div class="mb-5"><h1 class="h1">Halo, ${esc(S.nama)} 👋</h1><p class="sub">${dayLong()}</p></div>
   ${tdCard}
   ${pinCard}
