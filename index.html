@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a2a5e">
-<title>PT. ANDIKA ENERGINDO — Zona2PSW Panel</title>
+<title>PT. ANDIKA ENERGINDO — Panel Kantor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
@@ -63,10 +63,17 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .kunit{font-size:.85rem;color:var(--mute)}
 .tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;font-size:.82rem;font-weight:600;color:var(--brand)}
 .tile:hover{background:var(--soft)}
-.rwl{padding:0 20px}.rw{display:grid;grid-template-columns:230px 1fr auto;gap:18px;align-items:start;padding:18px 0;border-bottom:1px solid var(--line)}.rw.last{border-bottom:0}
-.rwk{display:flex;flex-direction:column;gap:6px}.rb{display:block;background:var(--brand);color:#fff;font-weight:700;font-size:.72rem;letter-spacing:.04em;text-align:center;padding:5px 12px;border-radius:4px;text-transform:uppercase}
-.rwt{text-align:right;font-weight:600;font-size:.8rem;line-height:1.35}.rwb{font-size:.88rem;line-height:1.5;word-break:break-word}.rwa{white-space:nowrap}
-@media(max-width:700px){.rw{grid-template-columns:1fr;gap:8px}.rwt{text-align:left}.rwk{flex-direction:row;align-items:center;justify-content:space-between}.rb{flex:1}}
+.rwl{padding:0;overflow:hidden;--tl:#00a3b8;--tld:#0b6478}
+.rw{display:grid;grid-template-columns:214px 1fr auto;column-gap:12px;align-items:start;padding:16px 20px 16px 56px;border-bottom:1px solid var(--line)}.rw.last{border-bottom:0}
+.rwk{display:flex;flex-direction:column;gap:7px}
+.rb{display:block;background:var(--tl);color:#fff;font-weight:700;font-size:10.5px;letter-spacing:.04em;line-height:1.25;text-align:right;padding:4px 10px;border-radius:2px;text-transform:uppercase}
+.rwt{text-align:right;font-weight:600;font-size:11px;line-height:1.4;color:var(--ink);font-variant-numeric:tabular-nums}
+.rwb{font-size:11.5px;line-height:1.5;color:var(--mute);text-transform:none;word-break:break-word;padding-top:24px}
+.rwa{white-space:nowrap;padding-top:20px;opacity:.55}.rw:hover .rwa{opacity:1}
+.tlb{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--tld,#0b6478);background:var(--card);color:var(--tld,#0b6478);font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:9px 14px;border-radius:4px;cursor:pointer}
+.tlb:hover{background:rgba(0,163,184,.08)}
+.tlb.f{background:var(--tld,#0b6478);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}.tlb.f:hover{filter:brightness(1.12)}
+@media(max-width:700px){.rw{grid-template-columns:1fr;row-gap:6px;padding:14px 16px}.rwk{flex-direction:row;align-items:center;gap:10px}.rb{flex:1;text-align:left}.rwt{text-align:right;white-space:nowrap}.rwb{padding-top:0}.rwa{padding-top:0}}
 .pin{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:14px 16px;border-top:4px solid var(--c,var(--brand));text-align:left;cursor:pointer;color:var(--ink);transition:transform .15s,box-shadow .15s}
 .pin:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(10,42,94,.12)}
 .pin .pi{color:var(--c,var(--brand))}.pin b{font-size:.95rem}.pin span.sub{font-size:.78rem;line-height:1.25}
@@ -956,12 +963,11 @@ const riw = id => (D.Riwayat || []).filter(x => x.tracker == id).sort((a, b) => 
 function trDetail() {
   const r = (D.Tracker || []).find(x => x.id == trId);
   if (!r) { trId = ''; return tracker(); }
-  const L = riw(trId);
-  $('#v').innerHTML = `${ttabs()}<div class="flex items-center justify-between gap-2 mb-4 flex-wrap"><button class="btn" onclick="trId='';view()">◀ KEMBALI</button><button class="btn btn-pri" onclick="rform()">${ic('plus', 18)} Tambah riwayat</button></div>
-  <div class="card p-4 mb-3"><div class="flex justify-between gap-3 flex-wrap"><div><div class="sub">Periode tagihan</div><h1 class="h1">${esc(r.periode)}</h1></div><div style="text-align:right"><div class="sub">Nilai</div><b>Rp ${rp(r.nilai) || '-'}</b></div></div>
-    <div class="sub mt-2">Posisi saat ini: <b style="color:var(--ink)">${esc(r.posisi) || '-'}</b>${r.pic ? ' · PIC: ' + esc(r.pic) : ''}${r.target_vip ? ' · Target masuk VIP: ' + dmy(r.target_vip) : ''}</div></div>
-  <div class="card rwl">${L.length ? L.map((x, i) => { const [d, j] = String(x.waktu).split(' '); return `<div class="rw${i == L.length - 1 ? ' last' : ''}"><div class="rwk"><span class="rb">${esc(x.tahap)}</span><div class="rwt">${dmy(d)}${j ? '<br>' + esc(j) : ''}</div></div><div class="rwb">${x.ket ? esc(x.ket) : '<span class="sub">(tanpa keterangan)</span>'}${x.oleh ? `<div class="sub" style="font-size:11px;margin-top:4px">dicatat oleh ${esc(x.oleh)}</div>` : ''}</div><div class="rwa"><button class="act" onclick="rform('${x.id}')">Ubah</button><button class="act bad" onclick="rdel('${x.id}')">Hapus</button></div></div>`; }).join('') : '<div class="text-center py-10 sub">Belum ada riwayat.<br>Klik <b>+ Tambah riwayat</b> untuk mencatat tahap pertama.</div>'}</div>
-  <div class="mt-4"><button class="btn" onclick="trId='';view()">— TUTUP</button></div>`;
+  const L = riw(trId), back = `<button class="tlb" onclick="trId='';view()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Kembali</button>`;
+  $('#v').innerHTML = `${ttabs()}<div class="flex items-center justify-between gap-3 mb-3 flex-wrap">${back}<button class="tlb f" onclick="rform()">+ Tambah riwayat</button></div>
+  <div class="mb-3"><div class="font-semibold" style="font-size:1rem">${esc(r.periode)}</div><div class="sub" style="font-size:12px;text-transform:none">Posisi saat ini: <b style="color:var(--ink)">${esc(r.posisi) || '-'}</b>${r.nilai !== '' && r.nilai != null ? ' · Rp ' + rp(r.nilai) : ''}${r.pic ? ' · PIC: ' + esc(r.pic) : ''}</div></div>
+  <div class="card rwl">${L.length ? L.map((x, i) => { const [d, j] = String(x.waktu).split(' '); return `<div class="rw${i == L.length - 1 ? ' last' : ''}" title="${x.oleh ? 'Dicatat oleh ' + esc(x.oleh) : ''}"><div class="rwk"><span class="rb">${esc(x.tahap)}</span><div class="rwt">${esc(d)}${j ? '<br>' + esc(j) : ''}</div></div><div class="rwb">${x.ket ? esc(x.ket) : ''}</div><div class="rwa"><button class="act" onclick="rform('${x.id}')">Ubah</button><button class="act bad" onclick="rdel('${x.id}')">Hapus</button></div></div>`; }).join('') : '<div class="text-center py-10 sub" style="text-transform:none">Belum ada riwayat.<br>Klik <b>+ Tambah riwayat</b> untuk mencatat tahap pertama.</div>'}</div>
+  <div class="mt-4"><button class="tlb f" onclick="trId='';view()">— Tutup</button></div>`;
 }
 function rform(id) {
   const x = id ? (D.Riwayat || []).find(y => y.id == id) : null, now = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16);
