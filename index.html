@@ -207,7 +207,7 @@ const P = {
 const ic = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
 const paintIcons = () => document.querySelectorAll('[data-ic]').forEach(e => e.innerHTML = ic(e.dataset.ic, +e.dataset.s || 20));
 
-let trId = '', tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', camSub = '', dsub = '', gsRes = [], bk = '', bp = '', bx = '', pk = '', bWait = 0, homeWarm = 0, homeDone = 0;
+let trMode = (() => { try { return localStorage.getItem('z_trmode') == 'tabel' ? 'tabel' : 'garis'; } catch (e) { return 'garis'; } })(), trId = '', tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', camSub = '', dsub = '', gsRes = [], bk = '', bp = '', bx = '', pk = '', bWait = 0, homeWarm = 0, homeDone = 0;
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -951,29 +951,42 @@ async function tracker() {
   const A = D.Tracker, nR = id => (D.Riwayat || []).filter(x => x.tracker == id).length;
   $('#v').innerHTML = `${ttabs()}<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Tracker Tagihan</h1><p class="sub">${A.length} periode</p></div>
     <div class="flex gap-2"><button class="btn" onclick="trdl()">⬇ <span class="hidden sm:inline">Download Excel</span></button><div class="hidden md:flex"><button class="btn btn-pri" onclick="trform()">${ic('plus', 18)} Tambah</button></div></div></div>
+  <div class="flex gap-2 mb-4">${[['garis', 'Garis waktu'], ['tabel', 'Tabel']].map(([m, l]) => `<button class="seg-b ${trMode == m ? 'on' : ''}" onclick="trMode='${m}';try{localStorage.setItem('z_trmode','${m}')}catch(e){}view()">${l}</button>`).join('')}</div>
+  ${trMode == 'tabel' ? `
   <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>No</th><th>Periode tagihan</th><th style="text-align:right">Nilai</th><th>Posisi hari ini</th><th>Target posisi Senin</th><th>Target masuk VIP</th><th>PIC</th><th></th></tr></thead><tbody>${A.length ? A.map((r, i) => `<tr><td>${i + 1}</td><td><b>${esc(r.periode)}</b></td><td style="text-align:right;white-space:nowrap">${rp(r.nilai)}</td><td>${esc(r.posisi)}</td><td>${esc(r.target_senin)}</td><td style="white-space:nowrap">${dmy(r.target_vip)}</td><td>${esc(r.pic)}</td><td style="text-align:right;white-space:nowrap"><button class="act" style="color:var(--brand);font-weight:700" onclick="trId='${r.id}';view()">Riwayat (${nR(r.id)})</button><button class="act" onclick="trform('${r.id}')">Ubah</button><button class="act bad" onclick="trdel('${r.id}')">Hapus</button></td></tr>`).join('') : '<tr><td colspan="8"><div class="text-center py-10 sub">Belum ada data.<br>Klik <b>+ Tambah</b> untuk mencatat periode tagihan.</div></td></tr>'}</tbody></table></div>
   <div class="md:hidden grid gap-3">${A.length ? A.map((r, i) => `<div class="card p-4"><div class="flex justify-between items-start gap-2"><div class="font-semibold">${i + 1}. ${esc(r.periode)}</div><b>${rp(r.nilai)}</b></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-sm"><div><div class="sub" style="font-size:11px">Posisi hari ini</div>${esc(r.posisi)}</div><div><div class="sub" style="font-size:11px">Target posisi Senin</div>${esc(r.target_senin)}</div><div><div class="sub" style="font-size:11px">Target masuk VIP</div>${dmy(r.target_vip)}</div><div><div class="sub" style="font-size:11px">PIC</div>${esc(r.pic)}</div></div>
     <div class="mt-3"><button class="act" style="color:var(--brand);font-weight:700" onclick="trId='${r.id}';view()">Riwayat (${nR(r.id)})</button><button class="act" onclick="trform('${r.id}')">Ubah</button><button class="act bad" onclick="trdel('${r.id}')">Hapus</button></div></div>`).join('') : '<div class="text-center py-10 sub">Belum ada data.</div>'}</div>
-  <p class="sub mt-4">Tersimpan di tab "Tracker" pada spreadsheet. Khusus akun yang diberi izin Tagihan.</p>`;
+` : trGaris(A)}
+    <p class="sub mt-4">Tersimpan di tab "Tracker" pada spreadsheet. Khusus akun yang diberi izin Tagihan.</p>`;
 }
 /* riwayat status per periode: garis waktu (tahap, tanggal & jam, keterangan) */
 const RTAHAP = ['PERSETUJUAN USER', 'TAX ADMIN', 'VERIFIKASI TAGIHAN', 'VERIFIKASI HARDCOPY TAGIHAN', 'VERIFIKASI USER UID', 'IPMS (BAPP)'];
 const riw = id => (D.Riwayat || []).filter(x => x.tracker == id).sort((a, b) => String(a.waktu).localeCompare(String(b.waktu)));
+const rwRows = L => L.map((x, i) => { const [d, j] = String(x.waktu).split(' '); return `<div class="rw${i == L.length - 1 ? ' last' : ''}" title="${x.oleh ? 'Dicatat oleh ' + esc(x.oleh) : ''}"><div class="rwk"><span class="rb">${esc(x.tahap)}</span><div class="rwt">${esc(d)}${j ? '<br>' + esc(j) : ''}</div></div><div class="rwb">${x.ket ? esc(x.ket) : ''}</div><div class="rwa"><button class="act" onclick="rform('${x.id}')">Ubah</button><button class="act bad" onclick="rdel('${x.id}')">Hapus</button></div></div>`; }).join('');
+function trGaris(A) { // tiap periode langsung menampilkan garis waktunya
+  if (!A.length) return '<div class="card text-center py-10 sub">Belum ada data.<br>Klik <b>+ Tambah</b> untuk mencatat periode tagihan.</div>';
+  return A.map(r => { const L = riw(r.id);
+    return `<div class="mb-6"><div class="flex items-start justify-between gap-3 flex-wrap mb-2"><div style="min-width:0"><div class="font-semibold" style="font-size:1.05rem">${esc(r.periode)}</div><div class="sub" style="font-size:12px;text-transform:none">${r.nilai !== '' && r.nilai != null ? 'Rp ' + rp(r.nilai) : ''}${r.pic ? ' · PIC: ' + esc(r.pic) : ''}${r.target_vip ? ' · Target masuk VIP: ' + dmy(r.target_vip) : ''}</div></div>
+      <div class="flex gap-2 items-center flex-wrap"><button class="tlb" onclick="rform('','${r.id}')">+ Riwayat</button><button class="act" style="margin:0" onclick="trform('${r.id}')">Ubah</button><button class="act bad" style="margin:0" onclick="trdel('${r.id}')">Hapus</button></div></div>
+      <div class="card rwl">${L.length ? rwRows(L) : `<div class="text-center py-6 sub" style="text-transform:none">Belum ada riwayat untuk periode ini.${r.posisi ? `<div class="mt-3"><button class="tlb f" data-t="${esc(r.posisi)}" onclick="rform('','${r.id}',this.dataset.t)">Catat posisi sekarang: ${esc(r.posisi)}</button></div>` : ''}</div>`}</div></div>`; }).join('');
+}
 function trDetail() {
   const r = (D.Tracker || []).find(x => x.id == trId);
   if (!r) { trId = ''; return tracker(); }
   const L = riw(trId), back = `<button class="tlb" onclick="trId='';view()"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Kembali</button>`;
   $('#v').innerHTML = `${ttabs()}<div class="flex items-center justify-between gap-3 mb-3 flex-wrap">${back}<button class="tlb f" onclick="rform()">+ Tambah riwayat</button></div>
   <div class="mb-3"><div class="font-semibold" style="font-size:1rem">${esc(r.periode)}</div><div class="sub" style="font-size:12px;text-transform:none">Posisi saat ini: <b style="color:var(--ink)">${esc(r.posisi) || '-'}</b>${r.nilai !== '' && r.nilai != null ? ' · Rp ' + rp(r.nilai) : ''}${r.pic ? ' · PIC: ' + esc(r.pic) : ''}</div></div>
-  <div class="card rwl">${L.length ? L.map((x, i) => { const [d, j] = String(x.waktu).split(' '); return `<div class="rw${i == L.length - 1 ? ' last' : ''}" title="${x.oleh ? 'Dicatat oleh ' + esc(x.oleh) : ''}"><div class="rwk"><span class="rb">${esc(x.tahap)}</span><div class="rwt">${esc(d)}${j ? '<br>' + esc(j) : ''}</div></div><div class="rwb">${x.ket ? esc(x.ket) : ''}</div><div class="rwa"><button class="act" onclick="rform('${x.id}')">Ubah</button><button class="act bad" onclick="rdel('${x.id}')">Hapus</button></div></div>`; }).join('') : '<div class="text-center py-10 sub" style="text-transform:none">Belum ada riwayat.<br>Klik <b>+ Tambah riwayat</b> untuk mencatat tahap pertama.</div>'}</div>
+  <div class="card rwl">${L.length ? rwRows(L) : '<div class="text-center py-10 sub" style="text-transform:none">Belum ada riwayat.<br>Klik <b>+ Tambah riwayat</b> untuk mencatat tahap pertama.</div>'}</div>
   <div class="mt-4"><button class="tlb f" onclick="trId='';view()">— Tutup</button></div>`;
 }
-function rform(id) {
+let rTr = '';
+function rform(id, trk, tahap0) {
+  const x0 = id ? (D.Riwayat || []).find(y => y.id == id) : null; rTr = x0 ? x0.tracker : (trk || trId);
   const x = id ? (D.Riwayat || []).find(y => y.id == id) : null, now = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16);
   const pos = [...new Set(RTAHAP.concat((D.Riwayat || []).map(y => y.tahap).filter(Boolean)))];
   $('#mb').innerHTML = `<h2 class="h2 mb-4">${id ? 'Ubah' : 'Tambah'} riwayat</h2><div class="grid gap-3">
-    <div><label class="lbl">Tahap</label><input id="rt" class="inp" list="rtl" value="${esc(x ? x.tahap : '')}" placeholder="Pilih atau ketik tahap"><datalist id="rtl">${pos.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
+    <div><label class="lbl">Tahap</label><input id="rt" class="inp" list="rtl" value="${esc(x ? x.tahap : (tahap0 || ''))}" placeholder="Pilih atau ketik tahap"><datalist id="rtl">${pos.map(p => `<option value="${esc(p)}">`).join('')}</datalist></div>
     <div><label class="lbl">Tanggal dan jam</label><input id="rw" type="datetime-local" class="inp" value="${x ? String(x.waktu).replace(' ', 'T') : now}"></div>
     <div><label class="lbl">Keterangan</label><textarea id="rk" class="inp" rows="4" maxlength="500" placeholder="Contoh: User Approver menyetujui dokumen - NAMA - JABATAN">${esc(x ? x.ket : '')}</textarea></div></div>
   <p class="sub mt-2">Kolom "Posisi hari ini" otomatis mengikuti tahap terbaru.</p>
@@ -983,7 +996,7 @@ function rform(id) {
 async function rsave(id) {
   const d = { tahap: $('#rt').value.trim(), waktu: $('#rw').value, ket: $('#rk').value.trim() };
   if (!d.tahap) return toast('Tahap wajib diisi', 1);
-  if (id) d.id = id; else d.tracker = trId;
+  if (id) d.id = id; else d.tracker = rTr;
   $('#sv').textContent = 'Menyimpan...';
   try { await api({ a: 'save', t: 'Riwayat', d }); await Promise.all([load('Riwayat'), load('Tracker')]); closeM(); view(); toast('Riwayat tersimpan'); }
   catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
