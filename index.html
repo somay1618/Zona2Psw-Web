@@ -183,8 +183,8 @@ const T = {
   Aset: { label: 'Kendaraan & Alat', cols: [['nama','Nama'],['jenis','Jenis','select',['Kendaraan','Alat']],['nomor','Plat / No. seri'],['lokasi','Folder','select',[]],['pj','Penanggung jawab'],['pajak','Pajak / STNK s/d','date'],['kir','KIR / kalibrasi s/d','date'],['servis','Servis berikutnya','date'],['kondisi','Kondisi','select',['Baik','Perlu servis','Rusak','Dipinjam']],['catatan','Catatan']] },
   Pengguna: { label: 'Pengguna', cols: [['email','Email'],['nama','Nama'],['peran','Peran'],['folder','Folder'],['stok','Stok'],['catatan','Catatan'],['tagihan','Tagihan']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin','tamu']],['stok','Akses Stok','select',['tidak','lihat','ubah']],['catatan','Akses Catatan admin','select',['tidak','lihat','ubah']],['label','Tulisan di pojok atas (kosong = otomatis)'],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
-const NI = { Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Berkas: 'file', Tagihan: 'card', Catatan: 'pad', Kalender: 'cal', Aset: 'truck', Surat: 'mail', Pengguna: 'key' };
-const NL = { Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Berkas: 'Berkas', Tagihan: 'Tagihan', Catatan: 'Catatan', Kalender: 'Kalender', Aset: 'Aset', Surat: 'Surat', Pengguna: 'Pengguna' };
+const NI = { Ambil: 'file', Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Berkas: 'file', Tagihan: 'card', Catatan: 'pad', Kalender: 'cal', Aset: 'truck', Surat: 'mail', Pengguna: 'key' };
+const NL = { Ambil: 'Pengambilan', Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Berkas: 'Berkas', Tagihan: 'Tagihan', Catatan: 'Catatan', Kalender: 'Kalender', Aset: 'Aset', Surat: 'Surat', Pengguna: 'Pengguna' };
 const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA', 'PERSONEL'];
 const P = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -222,8 +222,8 @@ const BASE_L = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'], REG_L = ['TALANG PADA
 const myLoks = () => (S && S.folder && S.folder.length) ? S.folder : (isAdmin() ? BASE_L : []);
 const hasPers = () => isAdmin() || (!!S && S.peran == 'staf' && myLoks().some(l => REG_L.includes(l)));
 const cW = () => isAdmin() || (!!S && S.catatan == 'ubah');
-const canW = k => k == 'Pengguna' ? isAdmin() : k == 'Stok' ? (isAdmin() || S.stok == 'ubah') : (isAdmin() || S.peran == 'staf');
-const canSee = k => k == 'Tagihan' ? !!S.tagihan : k == 'Pengguna' ? isAdmin() : k == 'Catatan' ? (isAdmin() || (S.peran != 'tamu' && ['lihat', 'ubah'].includes(S.catatan))) : (k == 'Kalender' || k == 'Aset') ? S.peran != 'tamu' : k == 'Surat' ? hasPers() : (k == 'Personel' || k == 'Berkas') ? hasPers() : k == 'Stok' ? (isAdmin() || !!S.stok) : k == 'Tugas' ? S.peran != 'tamu' : true;
+const canW = k => k == 'Ambil' ? canW('Stok') : k == 'Pengguna' ? isAdmin() : k == 'Stok' ? (isAdmin() || S.stok == 'ubah') : (isAdmin() || S.peran == 'staf');
+const canSee = k => k == 'Ambil' ? canSee('Stok') : k == 'Tagihan' ? !!S.tagihan : k == 'Pengguna' ? isAdmin() : k == 'Catatan' ? (isAdmin() || (S.peran != 'tamu' && ['lihat', 'ubah'].includes(S.catatan))) : (k == 'Kalender' || k == 'Aset') ? S.peran != 'tamu' : k == 'Surat' ? hasPers() : (k == 'Personel' || k == 'Berkas') ? hasPers() : k == 'Stok' ? (isAdmin() || !!S.stok) : k == 'Tugas' ? S.peran != 'tamu' : true;
 const locList = () => { const m = myLoks(), L = BASE_L.filter(l => m.includes(l)).concat(m.filter(l => !BASE_L.includes(l))); return isAdmin() ? L.concat('PERSONEL') : L; };
 const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const WEEK = new Date(Date.now() + 7 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
@@ -369,11 +369,11 @@ async function boot() {
   $('#um').innerHTML = `<div class="px-3 py-2"><div class="font-semibold">${esc(S.nama)}</div><div class="sub">${esc(S.peran)}${isAdmin() ? '' : ' · ' + esc(myLoks().join(', ') || 'belum ada folder')}</div></div><div style="border-top:1px solid var(--line);margin:4px 0"></div>
     <button class="mi" onclick="umenu();chPw()">${ic('key', 18)} Ganti password</button><button class="mi" onclick="logout()">${ic('logout', 18)} Keluar</button>`;
   setTheme(document.documentElement.dataset.theme);
-  try { await Promise.all(Object.keys(T).filter(canSee).map(load).concat([load('Subfolder').catch(() => { D.Subfolder = []; })].concat(canSee('Tugas') ? [load('Komentar').catch(() => { D.Komentar = []; }), load('Tenggat').catch(() => { D.Tenggat = []; }), load('Agenda').catch(() => { D.Agenda = []; })] : []))); } catch (e) { toast(e.message, 1); }
+  try { await Promise.all(Object.keys(T).filter(canSee).map(load).concat([load('Subfolder').catch(() => { D.Subfolder = []; })].concat(canSee('Ambil') ? [load('Ambil').catch(() => { D.Ambil = []; })] : []).concat(canSee('Tugas') ? [load('Komentar').catch(() => { D.Komentar = []; }), load('Tenggat').catch(() => { D.Tenggat = []; }), load('Agenda').catch(() => { D.Agenda = []; })] : []))); } catch (e) { toast(e.message, 1); }
   go('Dashboard');
 }
 /* ---------- segarkan data otomatis (tanpa refresh manual) ---------- */
-const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda', 'Tracker', 'Riwayat'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Aset: ['Aset'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
+const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda', 'Tracker', 'Riwayat'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Ambil: ['Ambil', 'Stok'], Aset: ['Aset'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
 let arBusy = 0, arLast = Date.now();
 async function autoRefresh() {
   if (!S || !S.token || arBusy || upBusy || document.hidden) return;
@@ -399,10 +399,10 @@ function go(t, o = {}) {
 }
 /* menu digabung: satu menu di sidebar, pilihan halaman lewat tab di atas */
 const GRP = [
-  { id: 'inv', label: 'Inventaris', icon: 'box', m: ['Stok', 'Aset'] },
+  { id: 'inv', label: 'Inventaris', icon: 'box', m: ['Stok', 'Ambil', 'Aset'] },
   { id: 'adm', label: 'Administrasi', icon: 'card', m: ['Tagihan', 'Berkas', 'Surat'] }
 ];
-const TL = { Stok: 'Stok Barang', Aset: 'Kendaraan & Alat', Tagihan: 'Tagihan', Berkas: 'Berkas Personel', Surat: 'Surat Otomatis' };
+const TL = { Stok: 'Stok Barang', Ambil: 'Pengambilan Barang', Aset: 'Kendaraan & Alat', Tagihan: 'Tagihan', Berkas: 'Berkas Personel', Surat: 'Surat Otomatis' };
 const GL = {};
 const grpOf = k => GRP.find(g => g.m.includes(k));
 const grpVis = g => g.m.filter(canSee);
@@ -581,6 +581,7 @@ function view() {
   if (cur == 'Dashboard') return home();
   if (cur == 'Personel') return personel();
   if (cur == 'Berkas') return berkas();
+  if (cur == 'Ambil') return ambil();
   if (cur == 'Tagihan') return tagihan();
   if (cur == 'Catatan') return catatan();
   if (cur == 'Kalender') return kalender();
@@ -592,6 +593,7 @@ function fab() {
   if (cur == 'Tugas' && tv == 'track' && S.tagihan) { el.innerHTML = trId ? pb('rform()', 'Riwayat') : pb('trform()', 'Tagihan'); return; }
   if (cur == 'Catatan') { el.innerHTML = cW() ? pb('cform()', 'Catatan') : ''; return; }
   if (cur == 'Kalender') { el.innerHTML = pb('agForm()', 'Agenda'); return; }
+  if (cur == 'Ambil') { el.innerHTML = canW('Ambil') ? pb('ambilForm()', 'Pengambilan') : ''; return; }
   if (cur == 'Dashboard' || cur == 'Tagihan' || cur == 'Surat' || !canW(cur)) { el.innerHTML = ''; return; }
   const noCam = cur == 'Personel' || cur == 'Berkas' || cur == 'Aset';
   const p = cur == 'Tugas' ? pb('openForm()', 'Tugas') : cur == 'Personel' ? pb('pform()', 'Personel') : cur == 'Berkas' ? pb('bform()', 'Berkas') : (cur == 'Dokumen' ? '' : pb('openForm()', 'Tambah'));
@@ -1339,6 +1341,76 @@ async function subDel(id) {
   if (!confirm('Hapus folder "' + x.lokasi + ' › ' + subShow(x.nama) + '"' + (n || nk ? ' beserta ' + (nk ? nk + ' folder di dalamnya' + (n ? ' dan ' : '') : '') + (n ? n + ' file' : '') : '') + '?\nFolder dan isinya dipindah ke Sampah Drive (bisa dipulihkan dari Drive selama 30 hari).')) return;
   try { const r = await api({ a: 'del', t: 'Subfolder', id }); await Promise.all([load('Subfolder'), load('Dokumen')]); if (inSub(dsub, x.nama)) dsub = subUp(x.nama); view(); toast('Folder dihapus' + (r.files ? ' (' + r.files + ' file ikut dihapus)' : '')); }
   catch (e) { toast(e.message, 1); }
+}
+
+/* ---------- pengambilan barang ---------- */
+let abQ = '';
+const abLinks = r => String(r.dokumen || '').split('\n').filter(u => /^https:\/\//.test(u));
+function abTb() {
+  const W = canW('Ambil'), k = abQ.toLowerCase();
+  const rs = (D.Ambil || []).filter(r => JSON.stringify(r).toLowerCase().includes(k)).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
+  const bukti = r => { const L = abLinks(r), N = String(r.dok_nama || '').split('\n'); return L.length ? L.map((u, i) => `<a class="act" style="margin:0 4px 4px 0;display:inline-block" href="${esc(u)}" target="_blank" title="${esc(N[i] || '')}">📎 ${i + 1}</a>`).join('') : '<span class="chip c-warn">BELUM ADA</span>'; };
+  const acts = r => W ? `<button class="act" onclick="ambilForm('${r.id}')">Ubah</button><button class="act bad" onclick="abDel('${r.id}')">Hapus</button>` : '';
+  $('#cnt').textContent = rs.length + ' data';
+  const empty = `<div class="text-center py-12 sub col-span-full">Belum ada pengambilan.<br>${W ? 'Klik <b>+ Tambah</b> untuk mencatat barang yang diambil.' : ''}</div>`;
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td><b>${esc(r.jumlah)}</b></td><td>${esc(r.satuan)}</td><td>${esc(r.lokasi)}</td><td>${esc(r.catatan)}</td><td>${esc(r.diambil_oleh)}</td><td>${esc(r.ulp)}</td><td style="white-space:nowrap">${dmy(r.tanggal)}</td><td>${bukti(r)}</td><td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="11">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4"><div class="flex justify-between items-start gap-2"><div class="font-semibold" style="word-break:break-word">${esc(r.nama)}</div><b>${esc(r.jumlah)} ${esc(r.satuan)}</b></div>
+    <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-sm"><div><div class="sub" style="font-size:11px">Diambil oleh</div>${esc(r.diambil_oleh)}</div><div><div class="sub" style="font-size:11px">ULP</div>${esc(r.ulp) || '-'}</div><div><div class="sub" style="font-size:11px">Tanggal diambil</div>${dmy(r.tanggal)}</div><div><div class="sub" style="font-size:11px">Lokasi</div>${esc(r.lokasi) || '-'}</div>${r.kategori ? `<div><div class="sub" style="font-size:11px">Kategori</div>${esc(r.kategori)}</div>` : ''}${r.catatan ? `<div style="grid-column:1/-1"><div class="sub" style="font-size:11px">Catatan</div>${esc(r.catatan)}</div>` : ''}<div style="grid-column:1/-1"><div class="sub" style="font-size:11px">Bukti dokumen</div>${bukti(r)}</div></div><div class="mt-3">${acts(r)}</div></div>`).join('') : empty;
+}
+function ambil() {
+  const W = canW('Ambil');
+  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Pengambilan Barang</h1><p id="cnt" class="sub"></p></div>${W ? `<div class="hidden md:flex"><button class="btn btn-pri" onclick="ambilForm()">${ic('plus', 18)} Tambah</button></div>` : ''}</div>
+  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(abQ)}" oninput="abQ=this.value;abTb()" placeholder="Cari di Pengambilan Barang..." class="inp pl"></div></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>Nama barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Lokasi</th><th>Catatan</th><th>Diambil oleh</th><th>ULP</th><th>Tanggal diambil</th><th>Bukti dokumen</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>`;
+  abTb();
+}
+function abPick() {
+  const x = (D.Stok || []).find(y => y.id == $('#abs').value), ck = $('#abk');
+  if (ck) { ck.disabled = !x; if (!x) ck.checked = false; else ck.checked = true; }
+  if (!x) return;
+  $('#abn').value = x.nama || ''; $('#abc').value = x.kategori || ''; $('#abu').value = x.satuan || ''; $('#abl').value = x.lokasi || '';
+}
+function abFiles() { const f = [...$('#abf').files]; $('#abfl').innerHTML = f.length ? f.map(x => '📄 ' + esc(x.name) + ' <span class="sub">(' + Math.max(1, Math.round(x.size / 1024)) + ' KB)</span>').join('<br>') : ''; }
+function ambilForm(id) {
+  const r = id ? { ...D.Ambil.find(x => x.id == id) } : { tanggal: TODAY }, st = D.Stok || [], ul = [...new Set((D.Ambil || []).map(x => x.ulp).filter(Boolean))];
+  const f = (i, l, v, t, ex) => `<div><label class="lbl">${l}</label><input id="${i}" class="inp" type="${t || 'text'}" value="${esc(v)}" ${ex || ''}></div>`;
+  const ex = id ? abLinks(r) : [];
+  $('#mb').innerHTML = `<h2 class="h2 mb-4">${id ? 'Ubah' : 'Catat'} pengambilan barang</h2><div class="grid gap-3">
+    ${id ? '' : `<div><label class="lbl">Pilih dari Stok</label><select id="abs" class="inp" onchange="abPick()"><option value="">— ketik manual —</option>${st.map(x => `<option value="${esc(x.id)}">${esc(x.nama)} (sisa ${esc(x.stok)} ${esc(x.satuan)})</option>`).join('')}</select></div>`}
+    ${f('abn', 'Nama barang', r.nama)}${f('abc', 'Kategori', r.kategori)}
+    <div class="grid grid-cols-2 gap-3">${f('abj', 'Jumlah diambil', r.jumlah, 'number', 'min="0" step="any" inputmode="decimal"')}${f('abu', 'Satuan', r.satuan)}</div>
+    ${f('abl', 'Lokasi', r.lokasi)}${f('abk2', 'Catatan', r.catatan)}
+    <div class="grid grid-cols-2 gap-3">${f('abo', 'Diambil oleh', r.diambil_oleh)}${f('abp', 'ULP', r.ulp, 'text', 'list="abul"')}</div><datalist id="abul">${ul.map(u => `<option value="${esc(u)}">`).join('')}</datalist>
+    ${f('abt', 'Tanggal diambil', String(r.tanggal || '').slice(0, 10), 'date')}
+    <div><label class="lbl">Upload dokumen (bukti sudah diambil)</label><input id="abf" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" class="inp" onchange="abFiles()"><div id="abfl" class="sub mt-1"></div>
+      ${ex.length ? `<p class="sub mt-1">Bukti tersimpan: ${ex.map((u, i) => `<a href="${esc(u)}" target="_blank">📎 ${i + 1}</a>`).join(' ')} · file baru akan ditambahkan.</p>` : '<p class="sub mt-1">Foto surat jalan / berita acara / tanda terima. Maksimal 5 file, total sekitar 6 MB. Foto otomatis dikecilkan.</p>'}</div>
+    ${id ? '<p class="sub">Mengubah jumlah di sini tidak mengubah angka stok.</p>' : `<label class="row" style="display:flex;align-items:center;gap:10px"><input type="checkbox" id="abk" checked disabled> Kurangi stok sebesar jumlah yang diambil <span class="sub">(hanya jika barang dipilih dari Stok)</span></label>`}</div>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="abSave('${id || ''}')">Simpan</button></div>`;
+  openM();
+}
+async function abSave(id) {
+  const g = i => $('#' + i).value.trim(), jml = Number(g('abj'));
+  if (!g('abn')) return toast('Nama barang wajib diisi', 1);
+  if (!(jml > 0)) return toast('Jumlah diambil harus lebih dari 0', 1);
+  if (!g('abo')) return toast('Isi siapa yang mengambil', 1);
+  const fl = [...$('#abf').files]; if (fl.length > 5) return toast('Maksimal 5 file bukti', 1);
+  $('#sv').textContent = 'Menyimpan...'; $('#sv').disabled = true;
+  try {
+    const files = []; let tot = 0;
+    for (const f of fl) { const x = await prep(f); tot += x.data.length; files.push(x); }
+    if (tot > 6e6) throw new Error('Total ukuran bukti terlalu besar (maks ±6 MB). Kecilkan file atau pilih lebih sedikit.');
+    const sel = id ? null : $('#abs'), ck = $('#abk');
+    const d = { ...(id ? { id } : {}), barang_id: sel ? sel.value : '', nama: g('abn'), kategori: g('abc'), jumlah: jml, satuan: g('abu'), lokasi: g('abl'), catatan: g('abk2'), diambil_oleh: g('abo'), ulp: g('abp'), tanggal: g('abt'), kurangi: ck && ck.checked && !ck.disabled ? 1 : 0 };
+    const r = await api({ a: 'save', t: 'Ambil', d, files });
+    await Promise.all([load('Ambil'), r.potong ? load('Stok') : 0]); closeM(); view();
+    toast('Tersimpan' + (r.potong ? ' · stok berkurang ' + r.potong : '') + (files.length ? ' · ' + files.length + ' bukti diunggah' : ''));
+  } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; $('#sv').disabled = false; }
+}
+async function abDel(id) {
+  const r = D.Ambil.find(x => x.id == id); if (!r) return;
+  if (!confirm('Hapus catatan pengambilan "' + r.nama + '" oleh ' + r.diambil_oleh + '?' + (abLinks(r).length ? '\nFile buktinya ikut dipindah ke Sampah Drive.' : ''))) return;
+  const pulihkan = Number(r.dikurangi) > 0 && confirm('Stok sempat dikurangi ' + r.dikurangi + ' ' + (r.satuan || '') + ' saat dicatat.\nKembalikan ke stok?\n\nOK = kembalikan, Batal = biarkan stok apa adanya.');
+  try { const x = await api({ a: 'del', t: 'Ambil', id, pulihkan: pulihkan ? 1 : 0 }); await Promise.all([load('Ambil'), x.pulih ? load('Stok') : 0]); view(); toast('Dihapus' + (x.pulih ? ' · stok +' + x.pulih : '')); } catch (e) { toast(e.message, 1); }
 }
 
 /* ---------- catatan admin / notepad (hanya admin) ---------- */
