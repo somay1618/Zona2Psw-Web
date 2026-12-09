@@ -279,16 +279,53 @@ document.addEventListener('dragover', e => {
   if (!dzOk(e)) return; e.preventDefault(); // selalu dicegah supaya browser tidak membuka file yang dijatuhkan
   if (cur != 'Dokumen' || !canW('Dokumen')) { e.dataTransfer.dropEffect = 'none'; return; }
   const t = dzTarget(e); e.dataTransfer.dropEffect = t ? 'copy' : 'none';
-  dzShow(t, 'Tarik file ke salah satu kartu folder di bawah');
+  dzShow(t, 'Lepas di kartu folder untuk upload ke folder itu, atau lepas FOLDER untuk dibuat sebagai folder baru');
 });
 document.addEventListener('drop', e => {
   if (!dzOk(e)) return; e.preventDefault(); dzHide();
   if (cur != 'Dokumen' || !canW('Dokumen')) return;
-  const t = dzTarget(e), fl = [...e.dataTransfer.files];
+  const t = dzTarget(e), ents = [...(e.dataTransfer.items || [])].map(i => i.kind == 'file' && i.webkitGetAsEntry ? i.webkitGetAsEntry() : null); // harus dibaca sekarang, sebelum event selesai
+  if (ents.some(x => x && x.isDirectory)) return dropFolders(ents, t);
+  const fl = [...e.dataTransfer.files];
   if (!t) return toast('Lepaskan file tepat di salah satu kartu folder', 1);
   if (!fl.length) return;
   upload(fl, { sub: t.sub });
 });
+// ---- upload folder: tiap folder dari desktop menjadi sub-folder baru (isinya diratakan) ----
+const SKIP_F = /^(\.DS_Store|Thumbs\.db|desktop\.ini|~\$.*)$/i;
+const folderName = n => String(n || '').toUpperCase().replace(/[^A-Z0-9 \-.&()]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^A-Z0-9]+/, '').slice(0, 40).trim() || 'FOLDER BARU';
+async function walkEntry(en, out) {
+  if (en.isFile) { await new Promise(r => en.file(f => { out.push(f); r(); }, () => r())); return; }
+  const rd = en.createReader(); let all = [];
+  for (;;) { const b = await new Promise(res => rd.readEntries(res, () => res([]))); if (!b.length) break; all = all.concat(b); }
+  for (const x of all) await walkEntry(x, out);
+}
+async function dropFolders(ents, t) {
+  if (upBusy) return;
+  if (loc == 'PERSONEL') return toast('Folder tidak bisa dibuat di PERSONEL. Pilih lokasi lain.', 1);
+  upBar('Membaca isi folder...', 5);
+  const loose = [], groups = [];
+  try { for (const en of ents) { if (!en) continue; const fl = []; await walkEntry(en, fl); if (en.isDirectory) groups.push({ name: en.name, files: fl }); else loose.push(...fl); } }
+  catch (e) { toast('Gagal membaca folder: ' + e.message, 1); } finally { upBar(null); }
+  await uploadFolders(groups, loose, t);
+}
+function pickFolder(inp) { // dialog "Select Folder"; nama folder = bagian pertama path relatif
+  const g = {}; [...inp.files].forEach(f => { const n = (f.webkitRelativePath || '').split('/')[0] || 'FOLDER BARU'; (g[n] = g[n] || []).push(f); });
+  inp.value = ''; uploadFolders(Object.keys(g).map(n => ({ name: n, files: g[n] })), [], null);
+}
+async function uploadFolders(groups, loose, t) {
+  if (loc == 'PERSONEL') return toast('Folder tidak bisa dibuat di PERSONEL. Pilih lokasi lain.', 1);
+  for (const g of groups) {
+    const files = g.files.filter(f => !SKIP_F.test(f.name)), nama = folderName(g.name);
+    if (!files.length) { toast('Folder ' + g.name + ' kosong, dilewati', 1); continue; }
+    if (!(D.Subfolder || []).some(x => x.lokasi == loc && nkey(x.nama) == nkey(nama))) {
+      try { await api({ a: 'add', t: 'Subfolder', lokasi: loc, nama }); await load('Subfolder'); }
+      catch (e) { toast('Folder ' + nama + ': ' + e.message, 1); continue; }
+    }
+    await upload(files, { sub: nama });
+  }
+  if (loose.length) { if (t) await upload(loose, { sub: t.sub }); else toast('File lepas tidak diupload: lepaskan tepat di salah satu kartu folder', 1); }
+}
 const openM = (w, caps) => { $('#mb').style.maxWidth = w || ''; $('#mb').classList.toggle('caps', !!caps); $('#modal').classList.remove('hidden'); };
 const closeM = () => $('#modal').classList.add('hidden');
 // klik area luar / Esc hanya menutup modal yang TIDAK berisi form (supaya ketikan tidak hilang)
@@ -567,7 +604,7 @@ function list() {
   if (n == 'Tugas') seg = ttabs() + seg;
   const upOk = c.ro && W && (loc == 'PERSONEL' || !!dsub); // upload hanya di dalam folder
   const act = c.ro && !W ? '' : c.ro
-    ? `${upOk ? `<label class="btn btn-pri">${ic('upload', 18)} Upload (banyak file)<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label>` : ''}<button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
+    ? `${upOk ? `<label class="btn btn-pri">${ic('upload', 18)} Upload (banyak file)<input type="file" multiple class="hidden" onchange="upload([...this.files]);this.value=''"></label>` : ''}${W && loc != 'PERSONEL' ? `<label class="btn">${ic('folder', 18)} Upload folder<input type="file" webkitdirectory multiple class="hidden" onchange="pickFolder(this)"></label>` : ''}<button class="btn" onclick="camSheet()">${ic('camera', 18)} Foto</button><button class="btn" onclick="gal=!gal;view()">${ic(gal ? 'folder' : 'image', 18)} ${gal ? 'Tabel' : 'Galeri'}</button>`
     : '';
   const menu = `<details class="relative"><summary class="btn">${ic('dots', 18)} Lainnya</summary><div class="card absolute right-0 mt-1 p-1 z-10" style="min-width:180px">
     ${c.ro || n == 'Pengguna' || !W ? '' : `<label class="mi">Import CSV<input type="file" accept=".csv" class="hidden" onchange="imp(this.files[0]);this.value=''"></label>`}
@@ -607,9 +644,9 @@ function subBar() { // daftar folder di dalam lokasi, atau penunjuk "kembali" sa
   const W = canW('Dokumen'), L = (D.Subfolder || []).filter(x => x.lokasi == loc).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
   if (dsub) {
     const cur_ = L.find(x => nkey(x.nama) == nkey(dsub));
-    return `<div class="flex items-center gap-2 mb-3 flex-wrap"><button class="btn" onclick="dsub='';view()">◀ ${esc(loc)}</button><b style="font-size:1.05rem">📁 ${esc(dsub)}</b>${W ? '<span class="sub" style="font-size:12px;text-transform:none">· tarik file dari desktop ke halaman ini untuk upload</span>' : ''}${cur_ && canDelSub(cur_) ? `<button class="act bad" style="margin:0 0 0 auto" onclick="subDel('${cur_.id}')">🗑 Hapus folder</button>` : ''}</div>`;
+    return `<div class="flex items-center gap-2 mb-3 flex-wrap"><button class="btn" onclick="dsub='';view()">◀ ${esc(loc)}</button><b style="font-size:1.05rem">📁 ${esc(dsub)}</b>${W ? '<span class="sub" style="font-size:12px;text-transform:none">· tarik file dari desktop ke halaman ini, atau tarik folder untuk jadi folder baru</span>' : ''}${cur_ && canDelSub(cur_) ? `<button class="act bad" style="margin:0 0 0 auto" onclick="subDel('${cur_.id}')">🗑 Hapus folder</button>` : ''}</div>`;
   }
-  return `<div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Folder di ${esc(loc)}${W && L.length ? ' <span class="sub" style="font-size:12px;font-weight:500;text-transform:none">· tarik file dari desktop ke kartu folder untuk langsung upload</span>' : ''}</h2>${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}</div>
+  return `<div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Folder di ${esc(loc)}${W && L.length ? ' <span class="sub" style="font-size:12px;font-weight:500;text-transform:none">· tarik file ke kartu folder untuk langsung upload, atau tarik satu folder dari desktop untuk jadi folder baru</span>' : ''}</h2>${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}</div>
   <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">${L.length ? L.map(x => `<div class="card p-3" data-drop="${esc(x.nama)}"><button class="text-left w-full" data-n="${esc(x.nama)}" onclick="dsub=this.dataset.n;view()" style="color:var(--ink)"><div style="font-size:1.6rem">📁</div><div class="font-semibold" style="word-break:break-word">${esc(x.nama)}</div><div class="sub" style="font-size:11px">${subCount(loc, x.nama)} file</div></button>${canDelSub(x) ? `<button class="act bad" style="margin:6px 0 0" onclick="subDel('${x.id}')">🗑 Hapus</button>` : ''}</div>`).join('') : `<p class="sub col-span-full">Belum ada folder.${W ? ' Klik <b>+ Folder</b> untuk membuat, misalnya Januari atau Data Gardu.' : ''}</p>`}</div>`;
 }
 const gcard = d => `<div><a href="${esc(d.link)}" target="_blank" class="gcard"><div style="aspect-ratio:1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:2.6rem">${d.tipe == 'FOTO' && fid(d.link) ? `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${fid(d.link)}&sz=w400" style="width:100%;height:100%;object-fit:cover">` : (IC[d.tipe] || '📄')}</div><div class="p-2"><div class="text-xs font-semibold truncate">${esc(d.nama_file)}</div><div class="sub" style="font-size:11px">${esc(d.tanggal)}</div></div></a>${canW('Dokumen') ? `<button class="act bad" style="margin:4px 0 0" onclick="del('${d.id}')">🗑 Hapus</button>` : ''}</div>`;
@@ -1472,7 +1509,7 @@ function prep(f) {
   return new Promise((res, rej) => {
     if (!f.type.startsWith('image/')) {
       if (f.size > 20e6) return rej(new Error(f.name + ' terlalu besar (maks 20 MB)'));
-      const r = new FileReader(); r.onload = () => res({ data: r.result.split(',')[1], mime: f.type || 'application/octet-stream', name: f.name }); r.readAsDataURL(f); return;
+      const r = new FileReader(); r.onload = () => res({ data: r.result.split(',')[1], mime: f.type || 'application/octet-stream', name: f.name }); r.onerror = r.onabort = () => rej(new Error(f.name + ' tidak bisa dibaca (folder atau file rusak)')); r.readAsDataURL(f); return;
     }
     const i = new Image();
     i.onload = () => {
