@@ -262,8 +262,8 @@ function dzTarget(e) { // tujuan drop: folder yang sedang dibuka, atau kartu fol
   if (cur != 'Dokumen' || !canW('Dokumen')) return null;
   if (loc == 'PERSONEL') return { sub: '', label: 'PERSONEL' };
   const cd = e.target.closest && e.target.closest('[data-drop]');
-  if (!dsub && cd) return { sub: cd.dataset.drop, label: loc + ' › ' + cd.dataset.drop, el: cd };
-  if (dsub) return { sub: dsub, label: loc + ' › ' + dsub };
+  if (cd) return { sub: cd.dataset.drop, label: loc + ' › ' + subShow(cd.dataset.drop), el: cd };
+  if (dsub) return { sub: dsub, label: loc + ' › ' + subShow(dsub) };
   return null;
 }
 let dzTm = 0;
@@ -291,40 +291,49 @@ document.addEventListener('drop', e => {
   if (!fl.length) return;
   upload(fl, { sub: t.sub });
 });
-// ---- upload folder: tiap folder dari desktop menjadi sub-folder baru (isinya diratakan) ----
+// ---- upload folder: struktur folder dari desktop dipertahankan (bertingkat seperti Google Drive) ----
 const SKIP_F = /^(\.DS_Store|Thumbs\.db|desktop\.ini|~\$.*)$/i;
 const folderName = n => String(n || '').toUpperCase().replace(/[^A-Z0-9 \-.&()]/g, ' ').replace(/\s+/g, ' ').trim().replace(/^[^A-Z0-9]+/, '').slice(0, 40).trim() || 'FOLDER BARU';
-async function walkEntry(en, out) {
-  if (en.isFile) { await new Promise(r => en.file(f => { out.push(f); r(); }, () => r())); return; }
+async function walkEntry(en, out, dirs, path) {
+  if (en.isFile) { await new Promise(r => en.file(f => { f._dir = path; out.push(f); r(); }, () => r())); return; }
+  const p2 = path.concat([en.name]); dirs.push(p2);
   const rd = en.createReader(); let all = [];
   for (;;) { const b = await new Promise(res => rd.readEntries(res, () => res([]))); if (!b.length) break; all = all.concat(b); }
-  for (const x of all) await walkEntry(x, out);
+  for (const x of all) await walkEntry(x, out, dirs, p2);
 }
 async function dropFolders(ents, t) {
   if (upBusy) return;
   if (loc == 'PERSONEL') return toast('Folder tidak bisa dibuat di PERSONEL. Pilih lokasi lain.', 1);
   upBar('Membaca isi folder...', 5);
-  const loose = [], groups = [];
-  try { for (const en of ents) { if (!en) continue; const fl = []; await walkEntry(en, fl); if (en.isDirectory) groups.push({ name: en.name, files: fl }); else loose.push(...fl); } }
+  const files = [], dirs = [];
+  try { for (const en of ents) if (en) await walkEntry(en, files, dirs, []); }
   catch (e) { toast('Gagal membaca folder: ' + e.message, 1); } finally { upBar(null); }
-  await uploadFolders(groups, loose, t);
+  await uploadTree(files, dirs, t ? t.sub : dsub);
 }
-function pickFolder(inp) { // dialog "Select Folder"; nama folder = bagian pertama path relatif
-  const g = {}; [...inp.files].forEach(f => { const n = (f.webkitRelativePath || '').split('/')[0] || 'FOLDER BARU'; (g[n] = g[n] || []).push(f); });
-  inp.value = ''; uploadFolders(Object.keys(g).map(n => ({ name: n, files: g[n] })), [], null);
+function pickFolder(inp) { // dialog "Select Folder": path relatif dari webkitRelativePath
+  const files = [...inp.files], dirs = [];
+  files.forEach(f => { f._dir = (f.webkitRelativePath || '').split('/').slice(0, -1); });
+  inp.value = ''; uploadTree(files, dirs, dsub);
 }
-async function uploadFolders(groups, loose, t) {
+async function uploadTree(files, dirs, base) { // base = folder tujuan (path), '' = di lokasi
   if (loc == 'PERSONEL') return toast('Folder tidak bisa dibuat di PERSONEL. Pilih lokasi lain.', 1);
-  for (const g of groups) {
-    const files = g.files.filter(f => !SKIP_F.test(f.name)), nama = folderName(g.name);
-    if (!files.length) { toast('Folder ' + g.name + ' kosong, dilewati', 1); continue; }
-    if (!(D.Subfolder || []).some(x => x.lokasi == loc && nkey(x.nama) == nkey(nama))) {
-      try { await api({ a: 'add', t: 'Subfolder', lokasi: loc, nama }); await load('Subfolder'); }
-      catch (e) { toast('Folder ' + nama + ': ' + e.message, 1); continue; }
-    }
-    await upload(files, { sub: nama });
+  if (upBusy) return;
+  const bs = base ? base.split('/') : [], clamp = a => bs.concat(a.map(folderName)).slice(0, 6).join('/');
+  const items = files.filter(f => !SKIP_F.test(f.name)), loose = items.filter(f => !(f._dir || []).length), tree = items.filter(f => (f._dir || []).length);
+  const want = new Set(); tree.forEach(f => { f._want = clamp(f._dir); want.add(f._want); }); dirs.forEach(d => want.add(clamp(d)));
+  if (!want.size && !loose.length) return toast('Tidak ada file untuk diupload', 1);
+  let made = 0;
+  if (want.size) {
+    upBar('Membuat folder...', 10);
+    try { const r = await api({ a: 'tree', t: 'Subfolder', lokasi: loc, paths: [...want] }); made = r.dibuat || 0; const mp = {}; [...want].forEach((w, i) => { mp[w] = r.paths[i]; }); tree.forEach(f => { f._sub = mp[f._want]; }); await load('Subfolder'); }
+    catch (e) { upBar(null); return toast('Gagal membuat folder: ' + e.message, 1); }
+    finally { upBar(null); }
   }
-  if (loose.length) { if (t) await upload(loose, { sub: t.sub }); else toast('File lepas tidak diupload: lepaskan tepat di salah satu kartu folder', 1); }
+  let ls = loose;
+  if (loose.length) { if (base) loose.forEach(f => { f._sub = base; }); else { toast(loose.length + ' file lepas dilewati: file hanya bisa di dalam folder', 1); ls = []; } }
+  const up = tree.concat(ls);
+  if (up.length) await upload(up, { stay: 1, note: ' dalam ' + (want.size || 1) + ' folder' + (made ? ' (' + made + ' folder baru)' : '') });
+  else { try { await load('Dokumen'); } catch (e) {} view(); toast(made + ' folder dibuat'); }
 }
 const openM = (w, caps) => { $('#mb').style.maxWidth = w || ''; $('#mb').classList.toggle('caps', !!caps); $('#modal').classList.remove('hidden'); };
 const closeM = () => $('#modal').classList.add('hidden');
@@ -637,26 +646,29 @@ function cell(r, x) {
   if (x[0] == 'peran') return `<span class="chip ${v == 'admin' ? 'c-info' : 'c-mute'}">${v}</span>`;
   return v;
 }
-const canDelSub = s => canW('Dokumen') && (isAdmin() || s.milik || !subCount(s.lokasi, s.nama));
-const subCount = (l, n) => (D.Dokumen || []).filter(r => lokOf(r) == l && nkey(r.sub) == nkey(n)).length;
-function subBar() { // daftar folder di dalam lokasi, atau penunjuk "kembali" saat berada di dalam folder
+const canDelSub = s => canW('Dokumen') && (isAdmin() || s.milik || (!subCount(s.lokasi, s.nama) && !subKids(s.lokasi, s.nama).length));
+const subCount = (l, n) => (D.Dokumen || []).filter(r => lokOf(r) == l && inSub(r.sub, n)).length; // semua file di folder ini dan di dalamnya
+function subBar() { // folder di lokasi / di dalam folder (bertingkat seperti Google Drive) + penunjuk lokasi
   if (loc == 'PERSONEL') return '';
-  const W = canW('Dokumen'), L = (D.Subfolder || []).filter(x => x.lokasi == loc).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  const W = canW('Dokumen'), kids = subKids(loc, dsub);
+  const card = x => `<div class="card p-3" data-drop="${esc(x.nama)}"><button class="text-left w-full" data-n="${esc(x.nama)}" onclick="dsub=this.dataset.n;view()" style="color:var(--ink)"><div style="font-size:1.6rem">📁</div><div class="font-semibold" style="word-break:break-word">${esc(subLeaf(x.nama))}</div><div class="sub" style="font-size:11px">${subCount(loc, x.nama)} file${subKids(loc, x.nama).length ? ' · ' + subKids(loc, x.nama).length + ' folder' : ''}</div></button>${canDelSub(x) ? `<button class="act bad" style="margin:6px 0 0" onclick="subDel('${x.id}')">🗑 Hapus</button>` : ''}</div>`;
+  const grid = kids.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">${kids.map(card).join('')}</div>` : '';
   if (dsub) {
-    const cur_ = L.find(x => nkey(x.nama) == nkey(dsub));
-    return `<div class="flex items-center gap-2 mb-3 flex-wrap"><button class="btn" onclick="dsub='';view()">◀ ${esc(loc)}</button><b style="font-size:1.05rem">📁 ${esc(dsub)}</b>${W ? '<span class="sub" style="font-size:12px;text-transform:none">· tarik file dari desktop ke halaman ini, atau tarik folder untuk jadi folder baru</span>' : ''}${cur_ && canDelSub(cur_) ? `<button class="act bad" style="margin:0 0 0 auto" onclick="subDel('${cur_.id}')">🗑 Hapus folder</button>` : ''}</div>`;
+    const sg = dsub.split('/'), cur_ = (D.Subfolder || []).find(x => x.lokasi == loc && nkeyP(x.nama) == nkeyP(dsub));
+    const crumbs = [`<button class="act" style="margin:0" onclick="dsub='';view()">${esc(loc)}</button>`].concat(sg.map((n, i) => i == sg.length - 1 ? `<b style="font-size:1.05rem">📁 ${esc(n)}</b>` : `<button class="act" style="margin:0" data-n="${esc(sg.slice(0, i + 1).join('/'))}" onclick="dsub=this.dataset.n;view()">${esc(n)}</button>`)).join('<span class="sub">›</span>');
+    return `<div class="flex items-center gap-2 mb-3 flex-wrap"><button class="btn" data-n="${esc(subUp(dsub))}" onclick="dsub=this.dataset.n;view()">◀ Kembali</button><div class="flex items-center gap-2 flex-wrap">${crumbs}</div><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}${cur_ && canDelSub(cur_) ? `<button class="act bad" style="margin:0" onclick="subDel('${cur_.id}')">🗑 Hapus folder</button>` : ''}</span></div>${W ? '<p class="sub mb-3" style="font-size:12px;text-transform:none">Tarik file atau folder dari desktop ke halaman ini untuk upload. Struktur folder ikut terbawa.</p>' : ''}${grid}`;
   }
-  return `<div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Folder di ${esc(loc)}${W && L.length ? ' <span class="sub" style="font-size:12px;font-weight:500;text-transform:none">· tarik file ke kartu folder untuk langsung upload, atau tarik satu folder dari desktop untuk jadi folder baru</span>' : ''}</h2>${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}</div>
-  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">${L.length ? L.map(x => `<div class="card p-3" data-drop="${esc(x.nama)}"><button class="text-left w-full" data-n="${esc(x.nama)}" onclick="dsub=this.dataset.n;view()" style="color:var(--ink)"><div style="font-size:1.6rem">📁</div><div class="font-semibold" style="word-break:break-word">${esc(x.nama)}</div><div class="sub" style="font-size:11px">${subCount(loc, x.nama)} file</div></button>${canDelSub(x) ? `<button class="act bad" style="margin:6px 0 0" onclick="subDel('${x.id}')">🗑 Hapus</button>` : ''}</div>`).join('') : `<p class="sub col-span-full">Belum ada folder.${W ? ' Klik <b>+ Folder</b> untuk membuat, misalnya Januari atau Data Gardu.' : ''}</p>`}</div>`;
+  return `<div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Folder di ${esc(loc)}${W && kids.length ? ' <span class="sub" style="font-size:12px;font-weight:500;text-transform:none">· tarik file ke kartu folder, atau tarik folder dari desktop (struktur ikut terbawa)</span>' : ''}</h2>${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}</div>
+  ${kids.length ? grid : `<p class="sub mb-4">Belum ada folder.${W ? ' Klik <b>+ Folder</b> untuk membuat, misalnya Januari atau Data Gardu.' : ''}</p>`}`;
 }
 const gcard = d => `<div><a href="${esc(d.link)}" target="_blank" class="gcard"><div style="aspect-ratio:1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:2.6rem">${d.tipe == 'FOTO' && fid(d.link) ? `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${fid(d.link)}&sz=w400" style="width:100%;height:100%;object-fit:cover">` : (IC[d.tipe] || '📄')}</div><div class="p-2"><div class="text-xs font-semibold truncate">${esc(d.nama_file)}</div><div class="sub" style="font-size:11px">${esc(d.tanggal)}</div></div></a>${canW('Dokumen') ? `<button class="act bad" style="margin:4px 0 0" onclick="del('${d.id}')">🗑 Hapus</button>` : ''}</div>`;
 function tb() {
   const n = cur, c = T[n], k = q.toLowerCase();
-  const rs = (D[n] || []).filter(r => (n != 'Dokumen' || (lokOf(r) == loc && (loc == 'PERSONEL' || k || nkey(r.sub) == nkey(dsub)))) && (n != 'Tugas' || ((!pj || r.penanggung_jawab == pj) && (!sf || (sf == 'Telat' ? isLate(r) : r.status == sf)))) && JSON.stringify(r).toLowerCase().includes(k));
+  const rs = (D[n] || []).filter(r => (n != 'Dokumen' || (lokOf(r) == loc && (loc == 'PERSONEL' || k || nkeyP(r.sub) == nkeyP(dsub)))) && (n != 'Tugas' || ((!pj || r.penanggung_jawab == pj) && (!sf || (sf == 'Telat' ? isLate(r) : r.status == sf)))) && JSON.stringify(r).toLowerCase().includes(k));
   if (n == 'Tugas') rs.sort((a, b) => (a.status == 'Selesai') - (b.status == 'Selesai') || String(a.tenggat || '9').localeCompare(String(b.tenggat || '9')));
   if (n == 'Dokumen') rs.sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
-  $('#cnt').textContent = rs.length + (n == 'Dokumen' ? ' file di ' + loc + (dsub && !k && loc != 'PERSONEL' ? ' › ' + dsub : '') : ' data');
-  const empty = `<div class="text-center py-12 sub col-span-full">Belum ada data.<br>${c.ro ? (loc != 'PERSONEL' && !dsub ? (canW(n) ? 'Tidak ada file lepas di sini. Buka sebuah folder di atas, atau buat folder baru dengan <b>+ Folder</b>.' : 'Buka salah satu folder di atas.') : canW(n) ? 'Folder masih kosong. Klik <b>Upload</b> atau <b>Foto</b> untuk menambah file.' : 'Belum ada file di folder ini.') : (canW(n) ? 'Klik <b>+ Tambah</b>' + (n == 'Pengguna' ? '.' : ' atau Import CSV.') : '')}</div>`;
+  $('#cnt').textContent = rs.length + (n == 'Dokumen' ? ' file di ' + loc + (dsub && !k && loc != 'PERSONEL' ? ' › ' + subShow(dsub) : '') : ' data');
+  const empty = `<div class="text-center py-12 sub col-span-full">Belum ada data.<br>${c.ro ? (loc != 'PERSONEL' && !dsub ? (canW(n) ? 'Tidak ada file lepas di sini. Buka sebuah folder di atas, atau buat folder baru dengan <b>+ Folder</b>.' : 'Buka salah satu folder di atas.') : canW(n) ? (subKids(loc, dsub).length ? 'Tidak ada file langsung di folder ini. Buka salah satu folder di atas, atau klik <b>Upload</b>.' : 'Folder masih kosong. Klik <b>Upload</b> atau <b>Foto</b> untuk menambah file.') : 'Belum ada file di folder ini.') : (canW(n) ? 'Klik <b>+ Tambah</b>' + (n == 'Pengguna' ? '.' : ' atau Import CSV.') : '')}</div>`;
   if (n == 'Dokumen') $('#gl').innerHTML = rs.length ? rs.map(gcard).join('') : empty;
   const vc = vcols(c);
   $('#tb').innerHTML = rs.length ? rs.map(r => `<tr>${vc.map(x => `<td>${cell(r, x)}</td>`).join('')}<td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="9">${empty}</td></tr>`;
@@ -1132,6 +1144,13 @@ async function cadang() {
 const EVT = { tugas: ['Tugas', '#0b57c4'], tagihan: ['Tagihan', '#dc2626'], berkas: ['Berkas habis', '#d97706'], aset: ['Kendaraan & alat', '#475569'], ultah: ['Ulang tahun', '#db2777'], kerja: ['Masa kerja', '#7c3aed'], agenda: ['Agenda', '#16a34a'] };
 const pad2 = n => String(n).padStart(2, '0');
 const nkey = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// folder bersarang: nama folder = path "A/B/C"
+const nkeyP = v => String(v || '').split('/').map(nkey).join('/');
+const subLeaf = p => String(p || '').split('/').pop();
+const subUp = p => String(p || '').split('/').slice(0, -1).join('/');
+const subShow = p => String(p || '').split('/').join(' › ');
+const subKids = (l, par) => (D.Subfolder || []).filter(x => x.lokasi == l && nkeyP(subUp(x.nama)) == nkeyP(par)).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+const inSub = (v, par) => { const a = nkeyP(v), b = nkeyP(par); return !!a && (a == b || a.indexOf(b + '/') == 0); };
 // personel aktif tanpa nama dobel (form kadang terkirim dua kali): baris terakhir yang dipakai
 const uniqPers = () => { const m = new Map(); (D.Personel || []).filter(r => r.aktif != 'TIDAK AKTIF').forEach(r => m.set(nkey(r.nama), r)); return [...m.values()]; };
 const addDay = d => new Date(Date.parse(d + 'T00:00:00Z') + 864e5).toISOString().slice(0, 10);
@@ -1302,7 +1321,7 @@ async function tdDel(id) { const r = D.Tenggat.find(x => x.id == id); if (!confi
 
 /* ---------- folder di dalam lokasi (admin & staf) ---------- */
 function subNew() {
-  $('#mb').innerHTML = `<h2 class="h2 mb-1">Folder baru di ${esc(loc)}</h2><p class="sub mb-3">Contoh: Januari, November, Data Gardu. Folder langsung dibuat di Google Drive. Nama otomatis huruf besar. File diunggah ke dalam folder ini.</p>
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Folder baru di ${esc(loc)}${dsub ? ' › ' + esc(subShow(dsub)) : ''}</h2><p class="sub mb-3">Contoh: Januari, November, Data Gardu. Folder langsung dibuat di Google Drive. Nama otomatis huruf besar. File diunggah ke dalam folder ini.</p>
   <label class="lbl">Nama folder</label><input id="fnm" class="inp" maxlength="40" placeholder="Contoh: JANUARI" onkeydown="if(event.key=='Enter')subSave()">
   <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="subSave()">Buat folder</button></div>`;
   openM();
@@ -1311,14 +1330,14 @@ async function subSave() {
   const nama = $('#fnm').value.trim();
   if (!nama) return toast('Isi nama folder', 1);
   $('#sv').textContent = 'Membuat...';
-  try { const r = await api({ a: 'add', t: 'Subfolder', lokasi: loc, nama }); await load('Subfolder'); dsub = r.nama; closeM(); view(); toast('Folder ' + r.nama + ' dibuat'); }
+  try { const r = await api({ a: 'add', t: 'Subfolder', lokasi: loc, induk: dsub, nama }); await load('Subfolder'); closeM(); view(); toast('Folder ' + subLeaf(r.nama) + ' dibuat'); }
   catch (e) { toast(e.message, 1); $('#sv').textContent = 'Buat folder'; }
 }
 async function subDel(id) {
   const x = (D.Subfolder || []).find(y => y.id == id); if (!x) return;
-  const n = subCount(x.lokasi, x.nama);
-  if (!confirm('Hapus folder "' + x.lokasi + ' › ' + x.nama + '"' + (n ? ' beserta ' + n + ' file di dalamnya' : '') + '?\nFolder dan isinya dipindah ke Sampah Drive (bisa dipulihkan dari Drive selama 30 hari).')) return;
-  try { const r = await api({ a: 'del', t: 'Subfolder', id }); await Promise.all([load('Subfolder'), load('Dokumen')]); dsub = ''; view(); toast('Folder dihapus' + (r.files ? ' (' + r.files + ' file ikut dihapus)' : '')); }
+  const n = subCount(x.lokasi, x.nama), nk = (D.Subfolder || []).filter(y => y.lokasi == x.lokasi && inSub(y.nama, x.nama)).length - 1;
+  if (!confirm('Hapus folder "' + x.lokasi + ' › ' + subShow(x.nama) + '"' + (n || nk ? ' beserta ' + (nk ? nk + ' folder di dalamnya' + (n ? ' dan ' : '') : '') + (n ? n + ' file' : '') : '') + '?\nFolder dan isinya dipindah ke Sampah Drive (bisa dipulihkan dari Drive selama 30 hari).')) return;
+  try { const r = await api({ a: 'del', t: 'Subfolder', id }); await Promise.all([load('Subfolder'), load('Dokumen')]); if (inSub(dsub, x.nama)) dsub = subUp(x.nama); view(); toast('Folder dihapus' + (r.files ? ' (' + r.files + ' file ikut dihapus)' : '')); }
   catch (e) { toast(e.message, 1); }
 }
 
@@ -1532,7 +1551,7 @@ async function upload(files, o = {}) { // banyak file sekaligus: dikirim per kel
     const ready = [];
     for (const f of files) {
       upBar('Menyiapkan file ' + (ready.length + gagal.length + 1) + ' dari ' + tot + '...', (ready.length + gagal.length) / tot * 40);
-      try { const x = await prep(f); if (o.prefix) x.name = o.prefix + ' ' + stamp() + (n++ ? ' ' + n : '') + '.jpg'; ready.push(x); } catch (e) { gagal.push(f.name + ': ' + e.message); }
+      try { const x = await prep(f); if (f._sub != null) x.sub = f._sub; if (o.prefix) x.name = o.prefix + ' ' + stamp() + (n++ ? ' ' + n : '') + '.jpg'; ready.push(x); } catch (e) { gagal.push(f.name + ': ' + e.message); }
     }
     const groups = []; let cur_ = [], sz = 0;
     for (const x of ready) { if (cur_.length && (sz + x.data.length > 5e6 || cur_.length >= 10)) { groups.push(cur_); cur_ = []; sz = 0; } cur_.push(x); sz += x.data.length; }
@@ -1547,10 +1566,10 @@ async function upload(files, o = {}) { // banyak file sekaligus: dikirim per kel
       sent += g.length;
     }
   } finally { upBusy = 0; upBar(null); }
-  if (last) { loc = last.lokasi; dsub = last.sub || ''; }
+  if (last && !o.stay) { loc = last.lokasi; dsub = last.sub || ''; }
   try { await load('Dokumen'); } catch (e) {}
   view();
-  if (ok) toast(ok + ' file tersimpan' + (last ? ' di ' + last.lokasi + (last.sub ? ' › ' + last.sub : '') : ''));
+  if (ok) toast(ok + ' file tersimpan' + (o.stay ? (o.note || '') : last ? ' di ' + last.lokasi + (last.sub ? ' › ' + subShow(last.sub) : '') : ''));
   if (gagal.length) toast(gagal.length + ' file gagal: ' + gagal.slice(0, 3).join(' | '), 1);
 }
 function camSheet(keep) {
@@ -1559,15 +1578,15 @@ function camSheet(keep) {
     else { camLoc = myLoks().length == 1 ? myLoks()[0] : ''; camSub = ''; }
   }
   const subs = (D.Subfolder || []).filter(x => x.lokasi == camLoc), ok = camLoc && camSub, dim = ok ? '' : 'opacity:.45;pointer-events:none';
-  $('#mb').innerHTML = `<h2 class="h2">Foto lapangan</h2><p class="sub mb-3">${ok ? 'Foto akan masuk folder <b>' + esc(camLoc) + ' › ' + esc(camSub) + '</b> di Drive.' : 'Pilih lokasi, lalu folder tujuan, baru ambil foto.'}</p>
+  $('#mb').innerHTML = `<h2 class="h2">Foto lapangan</h2><p class="sub mb-3">${ok ? 'Foto akan masuk folder <b>' + esc(camLoc) + ' › ' + esc(subShow(camSub)) + '</b> di Drive.' : 'Pilih lokasi, lalu folder tujuan, baru ambil foto.'}</p>
   <div class="flex flex-wrap gap-2 mb-3">${myLoks().map(l => `<button class="seg-b ${camLoc == l ? 'on' : ''}" onclick="camLoc='${l}';camSub='';camSheet(1)">${l}</button>`).join('')}</div>
-  ${camLoc ? `<div class="flex flex-wrap gap-2 mb-4">${subs.length ? subs.map(x => `<button class="seg-b ${nkey(camSub) == nkey(x.nama) ? 'on' : ''}" data-n="${esc(x.nama)}" onclick="camSub=this.dataset.n;camSheet(1)">📁 ${esc(x.nama)}</button>`).join('') : '<p class="sub">Belum ada folder di ' + esc(camLoc) + '. Buat dulu di halaman Dokumen.</p>'}</div>` : ''}
+  ${camLoc ? `<div class="flex flex-wrap gap-2 mb-4">${subs.length ? subs.map(x => `<button class="seg-b ${nkeyP(camSub) == nkeyP(x.nama) ? 'on' : ''}" data-n="${esc(x.nama)}" onclick="camSub=this.dataset.n;camSheet(1)">📁 ${esc(subShow(x.nama))}</button>`).join('') : '<p class="sub">Belum ada folder di ' + esc(camLoc) + '. Buat dulu di halaman Dokumen.</p>'}</div>` : ''}
   <label class="btn btn-pri w-full justify-center" style="min-height:54px;font-size:1rem;${dim}">${ic('camera')} Buka kamera<input type="file" accept="image/*" capture="environment" class="hidden" onchange="cam([...this.files]);this.value=''"></label>
   <label class="btn w-full justify-center mt-2" style="${dim}">${ic('image')} Pilih dari galeri<input type="file" accept="image/*" multiple class="hidden" onchange="cam([...this.files]);this.value=''"></label>
   <button class="btn w-full justify-center mt-2" onclick="closeM()">Batal</button>`;
   openM();
 }
-async function cam(files) { if (!files.length || !camLoc || !camSub) return; closeM(); await upload(files, { prefix: camSub, loc: camLoc, dest: camLoc, sub: camSub, p: '', k: 'Foto' }); }
+async function cam(files) { if (!files.length || !camLoc || !camSub) return; closeM(); await upload(files, { prefix: subLeaf(camSub), loc: camLoc, dest: camLoc, sub: camSub, p: '', k: 'Foto' }); }
 
 /* ---------- global ---------- */
 document.addEventListener('keydown', e => { if (e.key == 'Escape') { closeSoft(); $('#gsr').classList.add('hidden'); } });
