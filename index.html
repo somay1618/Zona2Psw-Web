@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0a2a5e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Andika"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>PT. ANDIKA ENERGINDO — Panel Kantor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -90,6 +94,8 @@ summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:n
 .tbl{width:100%;font-size:.88rem;text-align:left;border-collapse:collapse}
 .tbl th{padding:12px 16px;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);background:var(--soft);font-weight:700}
 .tbl td{padding:12px 16px;border-top:1px solid var(--line);vertical-align:middle}
+.gwrap{position:relative}.gck{position:absolute;top:6px;left:6px;background:var(--card);border-radius:8px;padding:5px;box-shadow:0 1px 4px rgba(0,0,0,.3);line-height:0;cursor:pointer}.gck input{width:18px;height:18px;cursor:pointer}.gwrap.sel .gcard{outline:3px solid var(--brand);outline-offset:1px}
+#qpill{position:fixed;left:12px;bottom:90px;z-index:85;background:var(--warn);color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:pointer}@media(min-width:768px){#qpill{bottom:20px;left:120px}}
 .card.dropc{outline:3px dashed var(--brand);outline-offset:2px;background:var(--soft)}body.dzon #v{outline:3px dashed var(--brand);outline-offset:-6px;border-radius:14px}
 .tbl.bx{border:1px solid var(--line);border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden}.tbl.bx th,.tbl.bx td{padding:10px 12px;border-top:0;border-bottom:1px solid var(--line);border-right:1px solid var(--line)}.tbl.bx th:last-child,.tbl.bx td:last-child{border-right:0}.tbl.bx tbody tr{cursor:pointer}.tbl.bx tbody tr:hover td{background:var(--soft)}.tbl.bx .rb{display:inline-block;width:auto;text-align:left}
 .tbl.bx tfoot td{background:var(--soft);font-weight:700;border-bottom:0;cursor:default}
@@ -183,8 +189,8 @@ const T = {
   Aset: { label: 'Kendaraan & Alat', cols: [['nama','Nama'],['jenis','Jenis','select',['Kendaraan','Alat']],['nomor','Plat / No. seri'],['lokasi','Folder','select',[]],['pj','Penanggung jawab'],['pajak','Pajak / STNK s/d','date'],['kir','KIR / kalibrasi s/d','date'],['servis','Servis berikutnya','date'],['kondisi','Kondisi','select',['Baik','Perlu servis','Rusak','Dipinjam']],['catatan','Catatan']] },
   Pengguna: { label: 'Pengguna', cols: [['email','Email'],['nama','Nama'],['peran','Peran'],['folder','Folder'],['stok','Stok'],['catatan','Catatan'],['tagihan','Tagihan']], fcols: [['email','Email','email'],['nama','Nama'],['peran','Peran','select',['staf','admin','tamu']],['stok','Akses Stok','select',['tidak','lihat','ubah']],['catatan','Akses Catatan admin','select',['tidak','lihat','ubah']],['label','Tulisan di pojok atas (kosong = otomatis)'],['password','Password (kosongkan jika tidak diganti)','password']] }
 };
-const NI = { Ambil: 'file', Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Berkas: 'file', Tagihan: 'card', Catatan: 'pad', Kalender: 'cal', Aset: 'truck', Surat: 'mail', Pengguna: 'key' };
-const NL = { Ambil: 'Pengambilan', Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Berkas: 'Berkas', Tagihan: 'Tagihan', Catatan: 'Catatan', Kalender: 'Kalender', Aset: 'Aset', Surat: 'Surat', Pengguna: 'Pengguna' };
+const NI = { Pinjam: 'truck', Ambil: 'file', Dashboard: 'home', Tugas: 'check', Dokumen: 'folder', Stok: 'box', Personel: 'users', Berkas: 'file', Tagihan: 'card', Catatan: 'pad', Kalender: 'cal', Aset: 'truck', Surat: 'mail', Pengguna: 'key' };
+const NL = { Pinjam: 'Peminjaman', Ambil: 'Pengambilan', Dashboard: 'Beranda', Tugas: 'Tugas', Dokumen: 'Dokumen', Stok: 'Stok', Personel: 'Personel', Berkas: 'Berkas', Tagihan: 'Tagihan', Catatan: 'Catatan', Kalender: 'Kalender', Aset: 'Aset', Surat: 'Surat', Pengguna: 'Pengguna' };
 const LOKS = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA', 'PERSONEL'];
 const P = {
   home: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/>',
@@ -215,6 +221,7 @@ const paintIcons = () => document.querySelectorAll('[data-ic]').forEach(e => e.i
 
 let trMode = (() => { try { return localStorage.getItem('z_trmode') == 'tabel' ? 'tabel' : 'garis'; } catch (e) { return 'garis'; } })(), trId = '', tv = 'list', loc = 'TALANG PADANG', gal = true, pj = '', sf = '', camLoc = '', camSub = '', dsub = '', gsRes = [], bk = '', bp = '', bx = '', pk = '', bWait = 0, homeWarm = 0, homeDone = 0;
 let S = JSON.parse(localStorage.getItem('z_s') || 'null'), D = {}, cur = 'Dashboard', q = '';
+let dSel = new Set(), pvL = [], mvIds = [], mvLoc = '', mvSub = '', abSel = new Set(), pjF = 'buka';
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const isAdmin = () => !!S && S.peran == 'admin';
@@ -222,8 +229,8 @@ const BASE_L = ['TALANG PADANG', 'KOTA AGUNG', 'BERSAMA'], REG_L = ['TALANG PADA
 const myLoks = () => (S && S.folder && S.folder.length) ? S.folder : (isAdmin() ? BASE_L : []);
 const hasPers = () => isAdmin() || (!!S && S.peran == 'staf' && myLoks().some(l => REG_L.includes(l)));
 const cW = () => isAdmin() || (!!S && S.catatan == 'ubah');
-const canW = k => k == 'Ambil' ? canW('Stok') : k == 'Pengguna' ? isAdmin() : k == 'Stok' ? (isAdmin() || S.stok == 'ubah') : (isAdmin() || S.peran == 'staf');
-const canSee = k => k == 'Ambil' ? canSee('Stok') : k == 'Tagihan' ? !!S.tagihan : k == 'Pengguna' ? isAdmin() : k == 'Catatan' ? (isAdmin() || (S.peran != 'tamu' && ['lihat', 'ubah'].includes(S.catatan))) : (k == 'Kalender' || k == 'Aset') ? S.peran != 'tamu' : k == 'Surat' ? hasPers() : (k == 'Personel' || k == 'Berkas') ? hasPers() : k == 'Stok' ? (isAdmin() || !!S.stok) : k == 'Tugas' ? S.peran != 'tamu' : true;
+const canW = k => k == 'Pinjam' ? (isAdmin() || S.peran == 'staf') : k == 'Ambil' ? canW('Stok') : k == 'Pengguna' ? isAdmin() : k == 'Stok' ? (isAdmin() || S.stok == 'ubah') : (isAdmin() || S.peran == 'staf');
+const canSee = k => k == 'Pinjam' ? S.peran != 'tamu' : k == 'Ambil' ? canSee('Stok') : k == 'Tagihan' ? !!S.tagihan : k == 'Pengguna' ? isAdmin() : k == 'Catatan' ? (isAdmin() || (S.peran != 'tamu' && ['lihat', 'ubah'].includes(S.catatan))) : (k == 'Kalender' || k == 'Aset') ? S.peran != 'tamu' : k == 'Surat' ? hasPers() : (k == 'Personel' || k == 'Berkas') ? hasPers() : k == 'Stok' ? (isAdmin() || !!S.stok) : k == 'Tugas' ? S.peran != 'tamu' : true;
 const locList = () => { const m = myLoks(), L = BASE_L.filter(l => m.includes(l)).concat(m.filter(l => !BASE_L.includes(l))); return isAdmin() ? L.concat('PERSONEL') : L; };
 const TODAY = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
 const WEEK = new Date(Date.now() + 7 * 36e5 - 6 * 864e5).toISOString().slice(0, 10);
@@ -253,6 +260,23 @@ function toggleTheme() { setTheme(document.documentElement.dataset.theme == 'dar
 setTheme(localStorage.getItem('z_th') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 
 /* ---------- util ui ---------- */
+/* ---------- PWA: pasang di layar utama ---------- */
+let pwaEv = null;
+const isStandalone = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+const pwaCan = () => !isStandalone() && !!(pwaEv || isIOS);
+function pwaRefresh() { const b = $('#pwab'); if (b) b.classList.toggle('hidden', !pwaCan()); if (cur == 'Dashboard' && $('#v') && S) home(); }
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwaEv = e; pwaRefresh(); });
+window.addEventListener('appinstalled', () => { pwaEv = null; pwaRefresh(); toast('Aplikasi terpasang di layar utama ✓'); });
+async function pwaInstall() {
+  if (pwaEv) { pwaEv.prompt(); try { await pwaEv.userChoice; } catch (e) {} pwaEv = null; pwaRefresh(); return; }
+  if (isIOS) { $('#mb').innerHTML = `<h2 class="h2 mb-2">Pasang di iPhone / iPad</h2><ol class="sub" style="line-height:1.9;padding-left:18px;list-style:decimal"><li>Buka halaman ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambahkan ke Layar Utama</b>.</li><li>Ketuk <b>Tambah</b>.</li></ol><button class="btn btn-pri w-full justify-center mt-4" onclick="closeM()">Mengerti</button>`; openM(); return; }
+  toast('Buka menu browser (⋮) lalu pilih "Pasang aplikasi" / "Tambahkan ke layar utama"', 1);
+}
+function pwaBannerX() { try { localStorage.setItem('z_pwa_x', '1'); } catch (e) {} if (cur == 'Dashboard') home(); }
+const pwaBanner = () => { let x = 0; try { x = localStorage.getItem('z_pwa_x'); } catch (e) {} return pwaCan() && !x && innerWidth < 900 ? `<div class="card p-4 mb-4 flex items-center gap-3" style="border-color:var(--brand)"><img src="/icon-192.png" alt="" style="width:44px;height:44px;border-radius:10px"><div class="flex-1 min-w-0"><div class="font-semibold">Pasang di layar utama</div><div class="sub" style="font-size:12px">Buka seperti aplikasi, tanpa address bar.</div></div><button class="btn btn-pri" onclick="pwaInstall()">Pasang</button><button class="act" style="margin:0" onclick="pwaBannerX()" aria-label="Tutup">✕</button></div>` : ''; };
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+
 function toast(m, err) {
   const e = document.createElement('div'); if (err) e.className = 'err';
   e.textContent = m; $('#toast').appendChild(e); setTimeout(() => e.remove(), 3500);
@@ -346,7 +370,7 @@ async function api(o) {
   const ac = new AbortController(), tm = setTimeout(() => ac.abort(), API_MS);
   let j;
   try { const r = await fetch(API, { method: 'POST', body: JSON.stringify({ ...o, token: S && S.token }), signal: ac.signal }); j = await r.json(); }
-  catch (e) { throw new Error(e.name == 'AbortError' ? 'Server terlalu lama merespons. Periksa koneksi lalu coba lagi.' : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.'); }
+  catch (e) { const er = new Error(e.name == 'AbortError' ? 'Server terlalu lama merespons. Periksa koneksi lalu coba lagi.' : 'Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.'); er.net = e.name != 'AbortError'; throw er; }
   finally { clearTimeout(tm); }
   if (j.error) { if (/Sesi/.test(j.error)) logout(); throw new Error(j.error); }
   return j;
@@ -367,13 +391,14 @@ async function boot() {
   { const p = String(S.label || 'ADMIN').split(' - '); $('#org').innerHTML = p.length > 1 ? `<span class="on">${esc(p[0])}</span><span class="od">-</span><span class="or">${esc(p.slice(1).join(' - '))}</span>` : `<span class="on">${esc(p[0])}</span>`; }
   $('#ub').textContent = String(S.nama || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
   $('#um').innerHTML = `<div class="px-3 py-2"><div class="font-semibold">${esc(S.nama)}</div><div class="sub">${esc(S.peran)}${isAdmin() ? '' : ' · ' + esc(myLoks().join(', ') || 'belum ada folder')}</div></div><div style="border-top:1px solid var(--line);margin:4px 0"></div>
-    <button class="mi" onclick="umenu();chPw()">${ic('key', 18)} Ganti password</button><button class="mi" onclick="logout()">${ic('logout', 18)} Keluar</button>`;
+    <button id="pwab" class="mi ${pwaCan() ? '' : 'hidden'}" onclick="umenu();pwaInstall()">📲 Pasang aplikasi di HP</button><button class="mi" onclick="umenu();chPw()">${ic('key', 18)} Ganti password</button><button class="mi" onclick="logout()">${ic('logout', 18)} Keluar</button>`;
   setTheme(document.documentElement.dataset.theme);
-  try { await Promise.all(Object.keys(T).filter(canSee).map(load).concat([load('Subfolder').catch(() => { D.Subfolder = []; })].concat(canSee('Ambil') ? [load('Ambil').catch(() => { D.Ambil = []; })] : []).concat(canSee('Tugas') ? [load('Komentar').catch(() => { D.Komentar = []; }), load('Tenggat').catch(() => { D.Tenggat = []; }), load('Agenda').catch(() => { D.Agenda = []; })] : []))); } catch (e) { toast(e.message, 1); }
+  try { await Promise.all(Object.keys(T).filter(canSee).map(load).concat([load('Subfolder').catch(() => { D.Subfolder = []; })].concat(canSee('Ambil') ? [load('Ambil').catch(() => { D.Ambil = []; })] : []).concat(canSee('Pinjam') ? [load('Pinjam').catch(() => { D.Pinjam = []; })] : []).concat(canSee('Tugas') ? [load('Komentar').catch(() => { D.Komentar = []; }), load('Tenggat').catch(() => { D.Tenggat = []; }), load('Agenda').catch(() => { D.Agenda = []; })] : []))); } catch (e) { toast(e.message, 1); }
   go('Dashboard');
+  qPill(); setTimeout(() => qFlush(), 3000);
 }
 /* ---------- segarkan data otomatis (tanpa refresh manual) ---------- */
-const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda', 'Tracker', 'Riwayat'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Ambil: ['Ambil', 'Stok'], Aset: ['Aset'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
+const AR = { Dashboard: ['Tugas', 'Dokumen', 'Tenggat', 'Agenda', 'Tracker', 'Riwayat', 'Pinjam'], Tugas: ['Tugas', 'Tenggat'], Dokumen: ['Dokumen', 'Subfolder'], Stok: ['Stok'], Ambil: ['Ambil', 'Stok'], Pinjam: ['Pinjam', 'Aset'], Aset: ['Aset', 'Pinjam'], Kalender: ['Tugas', 'Tenggat', 'Agenda', 'Aset'], Catatan: ['Catatan'], Pengguna: ['Pengguna'] };
 let arBusy = 0, arLast = Date.now();
 async function autoRefresh() {
   if (!S || !S.token || arBusy || upBusy || document.hidden) return;
@@ -390,19 +415,22 @@ async function autoRefresh() {
   finally { arBusy = 0; }
 }
 setInterval(autoRefresh, 60000);
+setInterval(() => qFlush(), 45000);
+window.addEventListener('online', () => setTimeout(() => qFlush(), 1500));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - arLast > 30000) autoRefresh(); });
 
 function umenu() { $('#um').classList.toggle('hidden'); }
 function go(t, o = {}) {
+  if (t != cur) { dSel.clear(); abSel.clear(); }
   cur = t; dsub = o.sub || ''; { const g = grpOf(t); if (g) GL[g.id] = t; } q = o.q || ''; sf = o.sf || ''; pj = ''; if (t == 'Tugas') tv = o.tv || 'list'; if (t == 'Tagihan') tgId = ''; bk = o.bk || ''; bp = o.bp || ''; bx = o.bx || ''; pk = o.pk || ''; if (o.loc) loc = o.loc;
   nav(); view(); window.scrollTo(0, 0);
 }
 /* menu digabung: satu menu di sidebar, pilihan halaman lewat tab di atas */
 const GRP = [
-  { id: 'inv', label: 'Inventaris', icon: 'box', m: ['Stok', 'Ambil', 'Aset'] },
+  { id: 'inv', label: 'Inventaris', icon: 'box', m: ['Stok', 'Ambil', 'Pinjam', 'Aset'] },
   { id: 'adm', label: 'Administrasi', icon: 'card', m: ['Tagihan', 'Berkas', 'Surat'] }
 ];
-const TL = { Stok: 'Stok Barang', Ambil: 'Pengambilan Barang', Aset: 'Kendaraan & Alat', Tagihan: 'Tagihan', Berkas: 'Berkas Personel', Surat: 'Surat Otomatis' };
+const TL = { Stok: 'Stok Barang', Ambil: 'Pengambilan Barang', Pinjam: 'Peminjaman Alat', Aset: 'Kendaraan & Alat', Tagihan: 'Tagihan', Berkas: 'Berkas Personel', Surat: 'Surat Otomatis' };
 const GL = {};
 const grpOf = k => GRP.find(g => g.m.includes(k));
 const grpVis = g => g.m.filter(canSee);
@@ -431,7 +459,7 @@ function moreSheet() {
   const rest = navItems(['Kalender', 'Stok', 'Aset', 'Personel', 'Berkas', 'Surat', 'Tagihan', 'Catatan', 'Pengguna']).filter(it => !mk.includes(it.k) && !(it.members && main.some(m => m.g == it.g)));
   const lb = { Personel: 'Data Personel', Catatan: 'Catatan Admin', Kalender: 'Kalender' };
   $('#mb').innerHTML = `<h2 class="h2 mb-3">Menu lainnya</h2><div class="grid gap-2">${rest.map(it => `<button class="btn" onclick="closeM();go('${it.k}')">${ic(it.icon)} ${lb[it.k] || it.label}</button>`).join('')}
-    <button class="btn" onclick="toggleTheme()">${ic('moon')} Mode terang / gelap</button><button class="btn" onclick="closeM();chPw()">${ic('key')} Ganti password</button><button class="btn" onclick="logout()">${ic('logout')} Keluar</button></div>`;
+    ${pwaCan() ? `<button class="btn" onclick="closeM();pwaInstall()">📲 Pasang aplikasi di HP</button>` : ''}<button class="btn" onclick="toggleTheme()">${ic('moon')} Mode terang / gelap</button><button class="btn" onclick="closeM();chPw()">${ic('key')} Ganti password</button><button class="btn" onclick="logout()">${ic('logout')} Keluar</button></div>`;
   openM();
 }
 async function chPw() {
@@ -495,7 +523,8 @@ function home() {
   const kpi = (t, v, u, chip, cls, col, on) => `<button onclick="${on}" class="card kpi text-left p-4" style="--c:${col}"><div class="flex justify-between items-start gap-2"><span class="klabel">${t}</span><span class="chip ${cls}">${chip}</span></div><div class="mt-3"><span class="kval">${v}</span> <span class="kunit">${u}</span></div></button>`;
   const tile = (i, l, on) => `<button class="card tile" onclick="${on}">${ic(i, 26)}<span>${l}</span></button>`;
   const att = late.slice(0, 4).map(r => ({ t: 'Tugas', q: r.judul, title: r.judul, sub: 'Telat · tenggat ' + r.tenggat + (r.penanggung_jawab ? ' · ' + r.penanggung_jawab : ''), cls: 'c-bad', tag: 'TELAT' }))
-    .concat(low.slice(0, 4).map(r => ({ t: 'Stok', q: r.nama, title: r.nama, sub: 'Sisa ' + r.stok + ' ' + (r.satuan || ''), cls: 'c-warn', tag: 'MENIPIS' })));
+    .concat(low.slice(0, 4).map(r => ({ t: 'Stok', q: r.nama, title: r.nama, sub: 'Sisa ' + r.stok + ' ' + (r.satuan || ''), cls: 'c-warn', tag: 'MENIPIS' })))
+    .concat(canSee('Pinjam') ? (D.Pinjam || []).filter(pjLate).slice(0, 4).map(r => ({ t: 'Pinjam', q: r.nama, title: r.nama + ' · ' + r.peminjam, sub: 'Rencana kembali ' + dmy(String(r.rencana_kembali).slice(0, 10)) + ' · terlambat ' + -dDiff(String(r.rencana_kembali).slice(0, 10)) + ' hari', cls: 'c-bad', tag: 'BELUM KEMBALI' })) : []);
   const attHtml = att.length ? att.map((a, i) => `<button class="row" onclick="go('${a.t}',{q:attQ[${i}]})"><span class="chip ${a.cls}">${a.tag}</span><span class="flex-1 min-w-0"><span class="block font-semibold truncate">${esc(a.title)}</span><span class="sub block truncate">${esc(a.sub)}</span></span></button>`).join('')
     : '<p class="sub py-4">Semua beres. Tidak ada yang perlu perhatian.</p>';
   window.attQ = att.map(a => a.q);
@@ -555,7 +584,7 @@ function home() {
   if (!homeWarm && (hasPers() || S.tagihan)) { homeWarm = 1; Promise.all([hasPers() && warm('Personel'), hasPers() && warm('Berkas'), S.tagihan && warm('Tracker'), S.tagihan && warm('Riwayat')].filter(Boolean)).then(() => { homeDone = 1; if (cur == 'Dashboard') home(); }); }
   const emptyAll = ![tdCard.includes('card p-5'), late.length, open.length, low.length, recent.length, att.length, perHtml, all.length, rec.length, wkCard, asCard, persCard, expCard, evCard, trCard].some(Boolean);
   $('#v').innerHTML = `<div class="mb-5"><h1 class="h1">Halo, ${esc(S.nama)} 👋</h1><p class="sub">${dayLong()}</p></div>
-  ${tdCard}
+  ${pwaBanner()}${tdCard}
   ${pinCard}
   <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
     ${canSee('Tugas') && late.length ? kpi('Tugas telat', late.length, 'tugas', late.length ? 'TELAT' : 'AMAN', late.length ? 'c-bad' : 'c-ok', late.length ? 'var(--bad)' : 'var(--ok)', "go('Tugas',{sf:'Telat'})") : ''}
@@ -582,6 +611,7 @@ function view() {
   if (cur == 'Personel') return personel();
   if (cur == 'Berkas') return berkas();
   if (cur == 'Ambil') return ambil();
+  if (cur == 'Pinjam') return pinjam();
   if (cur == 'Tagihan') return tagihan();
   if (cur == 'Catatan') return catatan();
   if (cur == 'Kalender') return kalender();
@@ -593,6 +623,7 @@ function fab() {
   if (cur == 'Tugas' && tv == 'track' && S.tagihan) { el.innerHTML = trId ? pb('rform()', 'Riwayat') : pb('trform()', 'Tagihan'); return; }
   if (cur == 'Catatan') { el.innerHTML = cW() ? pb('cform()', 'Catatan') : ''; return; }
   if (cur == 'Kalender') { el.innerHTML = pb('agForm()', 'Agenda'); return; }
+  if (cur == 'Pinjam') { el.innerHTML = canW('Pinjam') ? pb('pjForm()', 'Pinjam') : ''; return; }
   if (cur == 'Ambil') { el.innerHTML = canW('Ambil') ? pb('ambilForm()', 'Pengambilan') : ''; return; }
   if (cur == 'Dashboard' || cur == 'Tagihan' || cur == 'Surat' || !canW(cur)) { el.innerHTML = ''; return; }
   const noCam = cur == 'Personel' || cur == 'Berkas' || cur == 'Aset';
@@ -625,8 +656,8 @@ function list() {
   ${seg}
   <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;tb()" placeholder="Cari di ${c.label}..." class="inp pl"></div>${n == 'Tugas' ? pjSel() : ''}${act}${menu}</div>
   ${upOk ? `<details class="mb-3"><summary class="sub">⚙ Opsi upload: keterangan &amp; kategori</summary><div class="flex flex-wrap gap-2 mt-2"><input id="pr" class="inp" style="flex:1;min-width:180px" placeholder="Keterangan (opsional)"><select id="kt" class="inp" style="width:auto">${['Foto', 'Dokumen', 'PLN', 'Lainnya'].map(x => `<option>${x}</option>`).join('')}</select></div><p class="sub mt-2">${loc == 'PERSONEL' ? 'Tab PERSONEL (khusus admin): file masuk folder data personel dan tetap privat.' : 'File otomatis masuk ke folder <b>' + esc(loc) + ' › ' + esc(dsub) + '</b> di Drive.'}</p></details>` : ''}
-  <div id="gl" class="${c.ro && gal ? '' : 'hidden'} grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
-  <div class="${c.ro && gal ? 'hidden' : ''}"><div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr>${vcols(c).map(x => `<th>${x[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div></div>`;
+  ${n == 'Dokumen' ? '<div id="dsb"></div>' : ''}<div id="gl" class="${c.ro && gal ? '' : 'hidden'} grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+  <div class="${c.ro && gal ? 'hidden' : ''}"><div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr>${n == 'Dokumen' && W ? '<th style="width:36px"><input type="checkbox" id="dall" onchange="dAll(this.checked)" aria-label="Pilih semua"></th>' : ''}${vcols(c).map(x => `<th>${x[1]}</th>`).join('')}<th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div></div>`;
   tb();
 }
 const lampBtn = id => `<button class="act" onclick="lamp('${id}')">📎 ${lampOf(id).length}</button>`;
@@ -634,7 +665,7 @@ function acts(r) {
   const a = [];
   const W = canW(cur);
   if (cur == 'Tugas') { if (W && r.status != 'Selesai') a.push(`<button class="act ok" onclick="done('${r.id}')">✓ Selesai</button>`); a.push(lampBtn(r.id)); a.push(kmBtn(r.id)); }
-  if (cur == 'Dokumen') a.push(`<a class="act" href="${esc(r.link)}" target="_blank">Buka</a>`); else if (W) a.push(`<button class="act" onclick="openForm('${r.id}')">Ubah</button>`);
+  if (cur == 'Dokumen') { a.push(`<button class="act" onclick="pv('${r.id}')">Lihat</button><a class="act" href="${esc(r.link)}" target="_blank">Buka</a>`); if (W) a.push(`<button class="act" onclick="dRen('${r.id}')">Ganti nama</button>` + (lokOf(r) != 'PERSONEL' ? `<button class="act" onclick="dMove(['${r.id}'])">Pindah</button>` : '')); } else if (W) a.push(`<button class="act" onclick="openForm('${r.id}')">Ubah</button>`);
   if (W) a.push(`<button class="act bad" onclick="del('${r.id}')">Hapus</button>`);
   return a.join('');
 }
@@ -644,26 +675,27 @@ function cell(r, x) {
   if (x[0] == 'tenggat' && v && isLate(r)) return `<b style="color:var(--bad)">${v} ⚠</b>`;
   if (x[0] == 'stok' && v !== '' && Number(r.stok) <= 5) return `<b style="color:var(--bad)">${v} ⚠</b>`;
   if (cur == 'Aset' && ['pajak', 'kir', 'servis'].includes(x[0])) { if (!r[x[0]]) return ''; const dd = dDiff(String(r[x[0]]).slice(0, 10)); return dmy(String(r[x[0]]).slice(0, 10)) + (dd < 0 ? ' <span class="chip c-bad">LEWAT</span>' : dd <= 30 ? ` <span class="chip c-warn">${dd} HARI</span>` : ''); }
-  if (cur == 'Aset' && x[0] == 'kondisi') return `<span class="chip ${({ Baik: 'c-ok', 'Perlu servis': 'c-warn', Rusak: 'c-bad' })[r.kondisi] || 'c-mute'}">${v}</span>`;
+  if (cur == 'Aset' && x[0] == 'kondisi') { const pj = (D.Pinjam || []).find(y => y.aset_id == r.id && !y.tgl_kembali); return `<span class="chip ${({ Baik: 'c-ok', 'Perlu servis': 'c-warn', Rusak: 'c-bad' })[r.kondisi] || 'c-mute'}">${v}</span>` + (pj ? ` <span class="chip ${pjLate(pj) ? 'c-bad' : 'c-info'}" title="${esc(pj.peminjam)}">DIPINJAM</span>` : ''); }
   if (x[0] == 'peran') return `<span class="chip ${v == 'admin' ? 'c-info' : 'c-mute'}">${v}</span>`;
   return v;
 }
+const canRenSub = s => canW('Dokumen') && (isAdmin() || s.milik);
 const canDelSub = s => canW('Dokumen') && (isAdmin() || s.milik || (!subCount(s.lokasi, s.nama) && !subKids(s.lokasi, s.nama).length));
 const subCount = (l, n) => (D.Dokumen || []).filter(r => lokOf(r) == l && inSub(r.sub, n)).length; // semua file di folder ini dan di dalamnya
 function subBar() { // folder di lokasi / di dalam folder (bertingkat seperti Google Drive) + penunjuk lokasi
   if (loc == 'PERSONEL') return '';
   const W = canW('Dokumen'), kids = subKids(loc, dsub);
-  const card = x => `<div class="card p-3" data-drop="${esc(x.nama)}"><button class="text-left w-full" data-n="${esc(x.nama)}" onclick="dsub=this.dataset.n;view()" style="color:var(--ink)"><div style="font-size:1.6rem">📁</div><div class="font-semibold" style="word-break:break-word">${esc(subLeaf(x.nama))}</div><div class="sub" style="font-size:11px">${subCount(loc, x.nama)} file${subKids(loc, x.nama).length ? ' · ' + subKids(loc, x.nama).length + ' folder' : ''}</div></button>${canDelSub(x) ? `<button class="act bad" style="margin:6px 0 0" onclick="subDel('${x.id}')">🗑 Hapus</button>` : ''}</div>`;
+  const card = x => `<div class="card p-3" data-drop="${esc(x.nama)}"><button class="text-left w-full" data-n="${esc(x.nama)}" onclick="dsub=this.dataset.n;view()" style="color:var(--ink)"><div style="font-size:1.6rem">📁</div><div class="font-semibold" style="word-break:break-word">${esc(subLeaf(x.nama))}</div><div class="sub" style="font-size:11px">${subCount(loc, x.nama)} file${subKids(loc, x.nama).length ? ' · ' + subKids(loc, x.nama).length + ' folder' : ''}</div></button>${canRenSub(x) || canDelSub(x) ? `<div class="flex gap-1 flex-wrap" style="margin-top:6px">${canRenSub(x) ? `<button class="act" style="margin:0" onclick="subRen('${x.id}')">✏️ Nama</button>` : ''}${canDelSub(x) ? `<button class="act bad" style="margin:0" onclick="subDel('${x.id}')">🗑 Hapus</button>` : ''}</div>` : ''}</div>`;
   const grid = kids.length ? `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 mb-4">${kids.map(card).join('')}</div>` : '';
   if (dsub) {
     const sg = dsub.split('/'), cur_ = (D.Subfolder || []).find(x => x.lokasi == loc && nkeyP(x.nama) == nkeyP(dsub));
     const crumbs = [`<button class="act" style="margin:0" onclick="dsub='';view()">${esc(loc)}</button>`].concat(sg.map((n, i) => i == sg.length - 1 ? `<b style="font-size:1.05rem">📁 ${esc(n)}</b>` : `<button class="act" style="margin:0" data-n="${esc(sg.slice(0, i + 1).join('/'))}" onclick="dsub=this.dataset.n;view()">${esc(n)}</button>`)).join('<span class="sub">›</span>');
-    return `<div class="flex items-center gap-2 mb-3 flex-wrap"><button class="btn" data-n="${esc(subUp(dsub))}" onclick="dsub=this.dataset.n;view()">◀ Kembali</button><div class="flex items-center gap-2 flex-wrap">${crumbs}</div><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}${cur_ && canDelSub(cur_) ? `<button class="act bad" style="margin:0" onclick="subDel('${cur_.id}')">🗑 Hapus folder</button>` : ''}</span></div>${W ? '<p class="sub mb-3" style="font-size:12px;text-transform:none">Tarik file atau folder dari desktop ke halaman ini untuk upload. Struktur folder ikut terbawa.</p>' : ''}${grid}`;
+    return `<div class="flex items-center gap-2 mb-3 flex-wrap"><button class="btn" data-n="${esc(subUp(dsub))}" onclick="dsub=this.dataset.n;view()">◀ Kembali</button><div class="flex items-center gap-2 flex-wrap">${crumbs}</div><span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}${cur_ && canRenSub(cur_) ? `<button class="act" style="margin:0" onclick="subRen('${cur_.id}')">✏️ Ganti nama</button>` : ''}${cur_ && canDelSub(cur_) ? `<button class="act bad" style="margin:0" onclick="subDel('${cur_.id}')">🗑 Hapus folder</button>` : ''}</span></div>${W ? '<p class="sub mb-3" style="font-size:12px;text-transform:none">Tarik file atau folder dari desktop ke halaman ini untuk upload. Struktur folder ikut terbawa.</p>' : ''}${grid}`;
   }
   return `<div class="flex items-center justify-between gap-2 mb-2"><h2 class="h2">Folder di ${esc(loc)}${W && kids.length ? ' <span class="sub" style="font-size:12px;font-weight:500;text-transform:none">· tarik file ke kartu folder, atau tarik folder dari desktop (struktur ikut terbawa)</span>' : ''}</h2>${W ? `<button class="btn" onclick="subNew()">${ic('plus', 18)} Folder</button>` : ''}</div>
   ${kids.length ? grid : `<p class="sub mb-4">Belum ada folder.${W ? ' Klik <b>+ Folder</b> untuk membuat, misalnya Januari atau Data Gardu.' : ''}</p>`}`;
 }
-const gcard = d => `<div><a href="${esc(d.link)}" target="_blank" class="gcard"><div style="aspect-ratio:1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:2.6rem">${d.tipe == 'FOTO' && fid(d.link) ? `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${fid(d.link)}&sz=w400" style="width:100%;height:100%;object-fit:cover">` : (IC[d.tipe] || '📄')}</div><div class="p-2"><div class="text-xs font-semibold truncate">${esc(d.nama_file)}</div><div class="sub" style="font-size:11px">${esc(d.tanggal)}</div></div></a>${canW('Dokumen') ? `<button class="act bad" style="margin:4px 0 0" onclick="del('${d.id}')">🗑 Hapus</button>` : ''}</div>`;
+const gcard = d => { const W = canW('Dokumen'), on = dSel.has(d.id); return `<div class="gwrap${on ? ' sel' : ''}" data-did="${esc(d.id)}"><a href="${esc(d.link)}" target="_blank" class="gcard" onclick="return pv('${d.id}')"><div style="aspect-ratio:1;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:2.6rem">${d.tipe == 'FOTO' && fid(d.link) ? `<img loading="lazy" src="https://drive.google.com/thumbnail?id=${fid(d.link)}&sz=w400" style="width:100%;height:100%;object-fit:cover">` : (IC[d.tipe] || '📄')}</div><div class="p-2"><div class="text-xs font-semibold truncate" title="${esc(d.nama_file)}">${esc(d.nama_file)}</div><div class="sub" style="font-size:11px">${esc(d.tanggal)}</div></div></a>${W ? `<label class="gck" title="Pilih"><input type="checkbox" ${on ? 'checked' : ''} onchange="dTog('${d.id}',this.checked)"></label><div class="flex gap-1 mt-1 flex-wrap"><button class="act" style="margin:0" onclick="dRen('${d.id}')">✏️ Nama</button><button class="act bad" style="margin:0" onclick="del('${d.id}')">🗑</button></div>` : ''}</div>`; };
 function tb() {
   const n = cur, c = T[n], k = q.toLowerCase();
   const rs = (D[n] || []).filter(r => (n != 'Dokumen' || (lokOf(r) == loc && (loc == 'PERSONEL' || k || nkeyP(r.sub) == nkeyP(dsub)))) && (n != 'Tugas' || ((!pj || r.penanggung_jawab == pj) && (!sf || (sf == 'Telat' ? isLate(r) : r.status == sf)))) && JSON.stringify(r).toLowerCase().includes(k));
@@ -673,7 +705,8 @@ function tb() {
   const empty = `<div class="text-center py-12 sub col-span-full">Belum ada data.<br>${c.ro ? (loc != 'PERSONEL' && !dsub ? (canW(n) ? 'Tidak ada file lepas di sini. Buka sebuah folder di atas, atau buat folder baru dengan <b>+ Folder</b>.' : 'Buka salah satu folder di atas.') : canW(n) ? (subKids(loc, dsub).length ? 'Tidak ada file langsung di folder ini. Buka salah satu folder di atas, atau klik <b>Upload</b>.' : 'Folder masih kosong. Klik <b>Upload</b> atau <b>Foto</b> untuk menambah file.') : 'Belum ada file di folder ini.') : (canW(n) ? 'Klik <b>+ Tambah</b>' + (n == 'Pengguna' ? '.' : ' atau Import CSV.') : '')}</div>`;
   if (n == 'Dokumen') $('#gl').innerHTML = rs.length ? rs.map(gcard).join('') : empty;
   const vc = vcols(c);
-  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr>${vc.map(x => `<td>${cell(r, x)}</td>`).join('')}<td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="9">${empty}</td></tr>`;
+  if (n == 'Dokumen') { const vis = new Set(rs.map(r => r.id)); [...dSel].forEach(i => { if (!vis.has(i)) dSel.delete(i); }); pvL = rs.map(r => r.id); dBar(); }
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr>${dCk(r)}${vc.map(x => `<td>${cell(r, x)}</td>`).join('')}<td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="9">${empty}</td></tr>`;
   $('#mc').innerHTML = rs.length ? rs.map(r => {
     const f = vc.slice(1).filter(x => x[0] != 'status' && r[x[0]] !== '' && r[x[0]] != null);
     return `<div class="card p-4"><div class="flex justify-between items-start gap-2"><div class="font-semibold" style="word-break:break-word">${esc(r[vc[0][0]])}</div>${r.status ? cell(r, ['status']) : ''}</div>
@@ -1353,15 +1386,17 @@ function abTb() {
   const acts = r => `<button class="act" onclick="abCetak('${r.id}')">🖨 Cetak</button>` + (W ? `<button class="act" onclick="ambilForm('${r.id}')">Ubah</button><button class="act bad" onclick="abDel('${r.id}')">Hapus</button>` : '');
   $('#cnt').textContent = rs.length + ' data';
   const empty = `<div class="text-center py-12 sub col-span-full">Belum ada pengambilan.<br>${W ? 'Klik <b>+ Tambah</b> untuk mencatat barang yang diambil.' : ''}</div>`;
-  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td><b>${esc(r.jumlah)}</b></td><td>${esc(r.satuan)}</td><td>${esc(r.lokasi)}</td><td>${esc(r.catatan)}</td><td>${esc(r.diambil_oleh)}</td><td>${esc(r.ulp)}</td><td style="white-space:nowrap">${dmy(r.tanggal)}</td><td>${bukti(r)}</td><td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="11">${empty}</td></tr>`;
-  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4"><div class="flex justify-between items-start gap-2"><div class="font-semibold" style="word-break:break-word">${esc(r.nama)}</div><b>${esc(r.jumlah)} ${esc(r.satuan)}</b></div>
+  const ck = r => `<input type="checkbox" class="abck" data-aid="${esc(r.id)}" ${abSel.has(r.id) ? 'checked' : ''} onchange="abTog('${r.id}',this.checked)" aria-label="Pilih untuk dicetak">`;
+  const vis = new Set(rs.map(r => r.id)); [...abSel].forEach(i => { if (!vis.has(i)) abSel.delete(i); }); window.abVis = rs.map(r => r.id); abBar();
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr><td>${ck(r)}</td><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td><b>${esc(r.jumlah)}</b></td><td>${esc(r.satuan)}</td><td>${esc(r.lokasi)}</td><td>${esc(r.catatan)}</td><td>${esc(r.diambil_oleh)}</td><td>${esc(r.ulp)}</td><td style="white-space:nowrap">${dmy(r.tanggal)}</td><td>${bukti(r)}</td><td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="12">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4"><div class="flex justify-between items-start gap-2"><label class="flex items-start gap-2 font-semibold" style="word-break:break-word">${ck(r)}<span>${esc(r.nama)}</span></label><b>${esc(r.jumlah)} ${esc(r.satuan)}</b></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-sm"><div><div class="sub" style="font-size:11px">Diambil oleh</div>${esc(r.diambil_oleh)}</div><div><div class="sub" style="font-size:11px">ULP</div>${esc(r.ulp) || '-'}</div><div><div class="sub" style="font-size:11px">Tanggal diambil</div>${dmy(r.tanggal)}</div><div><div class="sub" style="font-size:11px">Lokasi</div>${esc(r.lokasi) || '-'}</div>${r.kategori ? `<div><div class="sub" style="font-size:11px">Kategori</div>${esc(r.kategori)}</div>` : ''}${r.catatan ? `<div style="grid-column:1/-1"><div class="sub" style="font-size:11px">Catatan</div>${esc(r.catatan)}</div>` : ''}<div style="grid-column:1/-1"><div class="sub" style="font-size:11px">Bukti dokumen</div>${bukti(r)}</div></div><div class="mt-3">${acts(r)}</div></div>`).join('') : empty;
 }
 function ambil() {
   const W = canW('Ambil');
   $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Pengambilan Barang</h1><p id="cnt" class="sub"></p></div>${W ? `<div class="hidden md:flex"><button class="btn btn-pri" onclick="ambilForm()">${ic('plus', 18)} Tambah</button></div>` : ''}</div>
-  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(abQ)}" oninput="abQ=this.value;abTb()" placeholder="Cari di Pengambilan Barang..." class="inp pl"></div><button class="btn" onclick="abCetak('')">🖨 Form kosong</button></div>
-  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>Nama barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Lokasi</th><th>Catatan</th><th>Diambil oleh</th><th>ULP</th><th>Tanggal diambil</th><th>Bukti dokumen</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>`;
+  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(abQ)}" oninput="abQ=this.value;abTb()" placeholder="Cari di Pengambilan Barang..." class="inp pl"></div><button id="abpb" class="btn btn-pri hidden" onclick="abCetak([...abSel])">🖨 Cetak terpilih</button><button class="btn" onclick="abCetak('')">🖨 Form kosong</button></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th style="width:36px"><input type="checkbox" id="aball" onchange="abAll(this.checked)" aria-label="Pilih semua"></th><th>Nama barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Lokasi</th><th>Catatan</th><th>Diambil oleh</th><th>ULP</th><th>Tanggal diambil</th><th>Bukti dokumen</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>`;
   abTb();
 }
 function abPick() {
@@ -1413,28 +1448,223 @@ async function abDel(id) {
   try { const x = await api({ a: 'del', t: 'Ambil', id, pulihkan: pulihkan ? 1 : 0 }); await Promise.all([load('Ambil'), x.pulih ? load('Stok') : 0]); view(); toast('Dihapus' + (x.pulih ? ' · stok +' + x.pulih : '')); } catch (e) { toast(e.message, 1); }
 }
 
-/* form cetak: Berita Acara Pengambilan Barang (dari satu catatan, atau form kosong untuk diisi tangan) */
-function abCetak(id) {
-  const r = id ? (D.Ambil || []).find(x => x.id == id) : null; if (id && !r) return;
+/* form cetak: Berita Acara Pengambilan Barang (satu atau beberapa catatan sekaligus, atau form kosong untuk diisi tangan) */
+function abBar() { const b = $('#abpb'), n = abSel.size, al = $('#aball'); if (b) { b.classList.toggle('hidden', !n); b.textContent = '🖨 Cetak terpilih (' + n + ')'; } if (al) { const v = window.abVis || []; al.checked = n > 0 && n == v.length; al.indeterminate = n > 0 && n < v.length; } }
+function abTog(id, on) { if (on) abSel.add(id); else abSel.delete(id); document.querySelectorAll('.abck[data-aid="' + id + '"]').forEach(x => x.checked = on); abBar(); }
+function abAll(on) { abSel = new Set(on ? (window.abVis || []) : []); abTb(); }
+function abCetak(arg) {
+  const ids = Array.isArray(arg) ? arg : arg ? [arg] : [], R = ids.map(i => (D.Ambil || []).find(x => x.id == i)).filter(Boolean).sort((a, b) => String(a.tanggal).localeCompare(String(b.tanggal)));
+  if (ids.length && !R.length) return;
   const w = window.open('', '_blank'); if (!w) return toast('Izinkan pop-up untuk mencetak', 1);
+  const uq = k => [...new Set(R.map(r => String(r[k] || '').trim()).filter(Boolean))], jn = k => uq(k).join(', ');
   const dot = (v, n) => v ? esc(v) : '.'.repeat(n || 40), ln = (k, v, n) => `<tr><td class="k">${k}</td><td class="c">:</td><td>${dot(v, n)}</td></tr>`;
-  const N = r ? 1 : 8, rows = [];
-  for (let i = 0; i < N; i++) rows.push(r ? `<tr><td class="ct">1</td><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td class="ct">${esc(r.jumlah)}</td><td class="ct">${esc(r.satuan)}</td><td>${esc(r.catatan)}</td></tr>` : `<tr><td class="ct">${i + 1}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
-  const tgl = r ? tglId(String(r.tanggal).slice(0, 10)) : '', nb = r ? abLinks(r).length : 0;
+  const tgls = uq('tanggal').map(t => t.slice(0, 10)), multiT = tgls.length > 1, rows = [];
+  if (R.length) R.forEach((r, i) => rows.push(`<tr><td class="ct">${i + 1}</td><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td class="ct">${esc(r.jumlah)}</td><td class="ct">${esc(r.satuan)}</td>${multiT ? `<td class="ct">${dmy(String(r.tanggal).slice(0, 10))}</td>` : ''}<td>${esc(r.catatan)}</td></tr>`));
+  else for (let i = 0; i < 8; i++) rows.push(`<tr><td class="ct">${i + 1}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
+  const tgl = !R.length ? '' : multiT ? tglId(tgls[0]) + ' s.d. ' + tglId(tgls[tgls.length - 1]) : tglId(tgls[0] || ''), nb = R.reduce((x, r) => x + abLinks(r).length, 0);
   w.document.write(`<!doctype html><meta charset="utf-8"><title>Berita Acara Pengambilan Barang</title><style>@page{size:A4;margin:18mm}body{margin:0}${LCSS}.paper{border:0;padding:0;border-radius:0}
     .ba table.f{border-collapse:collapse;width:100%;margin:6px 0 14px}.ba table.f td{padding:2px 0;vertical-align:top}.ba td.k{width:150px}.ba td.c{width:14px}
-    .ba table.t{border-collapse:collapse;width:100%;margin:8px 0 18px}.ba table.t th,.ba table.t td{border:1px solid #000;padding:6px 8px;font-size:11pt;height:26px}.ba table.t th{background:#eee}.ba .ct{text-align:center}
-    .ba .sg{display:flex;justify-content:space-between;text-align:center;margin-top:24px}.ba .sg div{width:30%}.ba .sg .sp{height:76px}.ba .ft{margin-top:22px;font-size:9pt;color:#444}</style>
+    .ba table.t{border-collapse:collapse;width:100%;margin:8px 0 18px}.ba table.t th,.ba table.t td{border:1px solid #000;padding:6px 8px;font-size:11pt;height:26px}.ba table.t th{background:#eee}.ba .ct{text-align:center}.ba table.t tr{page-break-inside:avoid}
+    .ba .sg{display:flex;justify-content:space-between;text-align:center;margin-top:24px;page-break-inside:avoid}.ba .sg div{width:30%}.ba .sg .sp{height:76px}.ba .ft{margin-top:22px;font-size:9pt;color:#444}</style>
     <div class="paper ba"><div class="kop"><img src="${LOGO.full}" alt=""><div><b>PT. ANDIKA ENERGINDO</b><br><small>Zona 2 Pringsewu</small></div></div>
     <div class="lt">BERITA ACARA PENGAMBILAN BARANG</div><div class="ln">Nomor : ${'.'.repeat(30)}</div>
-    <p>Pada hari ini, tanggal ${r ? esc(tgl) : '.'.repeat(30)}, telah dilakukan pengambilan barang dengan data sebagai berikut:</p>
-    <table class="f">${ln('Diambil oleh', r && r.diambil_oleh, 45)}${ln('ULP', r && r.ulp, 45)}${ln('Lokasi barang', r && r.lokasi, 45)}</table>
-    <table class="t"><thead><tr><th style="width:36px">No</th><th>Nama Barang</th><th style="width:90px">Kategori</th><th style="width:60px">Jumlah</th><th style="width:60px">Satuan</th><th style="width:130px">Keterangan</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p>Pada ${multiT ? 'tanggal' : 'hari ini, tanggal'} ${R.length ? esc(tgl) : '.'.repeat(30)}, telah dilakukan pengambilan barang dengan data sebagai berikut:</p>
+    <table class="f">${ln('Diambil oleh', jn('diambil_oleh'), 45)}${ln('ULP', jn('ulp'), 45)}${ln('Lokasi barang', jn('lokasi'), 45)}</table>
+    <table class="t"><thead><tr><th style="width:36px">No</th><th>Nama Barang</th><th style="width:90px">Kategori</th><th style="width:60px">Jumlah</th><th style="width:60px">Satuan</th>${multiT ? '<th style="width:86px">Tanggal</th>' : ''}<th style="width:130px">Keterangan</th></tr></thead><tbody>${rows.join('')}</tbody></table>
     <p>Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
-    <div class="sg"><div>Yang menyerahkan,<div class="sp"></div>( ${r && r.oleh ? esc(r.oleh) : '.'.repeat(24)} )</div><div>Yang menerima,<div class="sp"></div>( ${r && r.diambil_oleh ? esc(r.diambil_oleh) : '.'.repeat(24)} )</div><div>Mengetahui,<div class="sp"></div>( ${'.'.repeat(24)} )</div></div>
-    ${r ? `<div class="ft">Ref. sistem: ${esc(String(r.id).toUpperCase())}${nb ? ' · Lampiran: ' + nb + ' dokumen bukti pengambilan' : ''} · Dicetak ${TODAY}</div>` : ''}</div>`);
+    <div class="sg"><div>Yang menyerahkan,<div class="sp"></div>( ${uq('oleh').length ? esc(jn('oleh')) : '.'.repeat(24)} )</div><div>Yang menerima,<div class="sp"></div>( ${uq('diambil_oleh').length ? esc(jn('diambil_oleh')) : '.'.repeat(24)} )</div><div>Mengetahui,<div class="sp"></div>( ${'.'.repeat(24)} )</div></div>
+    ${R.length ? `<div class="ft">Ref. sistem: ${R.map(r => esc(String(r.id).toUpperCase())).join(', ')}${nb ? ' · Lampiran: ' + nb + ' dokumen bukti pengambilan' : ''} · Dicetak ${TODAY}</div>` : ''}</div>`);
   w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
 }
+
+/* ---------- peminjaman alat ---------- */
+const pjLate = r => !r.tgl_kembali && !!r.rencana_kembali && String(r.rencana_kembali).slice(0, 10) < TODAY;
+const pjOpenOf = id => (D.Pinjam || []).find(y => y.aset_id == id && !y.tgl_kembali);
+function pjStat(r) {
+  if (r.tgl_kembali) return `<span class="chip ${({ 'Perlu servis': 'c-warn', Rusak: 'c-bad' })[r.kondisi_kembali] || 'c-ok'}">KEMBALI ${dmy(String(r.tgl_kembali).slice(0, 10))}</span>${r.kondisi_kembali && r.kondisi_kembali != 'Baik' ? ` <span class="sub" style="font-size:11px">${esc(r.kondisi_kembali)}</span>` : ''}`;
+  if (pjLate(r)) return `<span class="chip c-bad">TERLAMBAT ${-dDiff(String(r.rencana_kembali).slice(0, 10))} HARI</span>`;
+  return '<span class="chip c-info">DIPINJAM</span>';
+}
+function pjTb() {
+  const W = canW('Pinjam'), k = q.toLowerCase(), A = D.Pinjam || [];
+  const f = { buka: r => !r.tgl_kembali, telat: pjLate, kembali: r => !!r.tgl_kembali, semua: () => true }[pjF];
+  const rs = A.filter(f).filter(r => JSON.stringify(r).toLowerCase().includes(k)).sort((a, b) => (pjLate(b) - pjLate(a)) || String(b.tgl_pinjam).localeCompare(String(a.tgl_pinjam)));
+  $('#cnt').textContent = rs.length + ' data';
+  const acts = r => !W ? '' : (r.tgl_kembali ? `<button class="act" onclick="pjUndo('${r.id}')">↩ Batal kembali</button>` : `<button class="act ok" onclick="pjBack('${r.id}')">✓ Kembalikan</button>`) + `<button class="act" onclick="pjForm('${r.id}')">Ubah</button><button class="act bad" onclick="pjDel('${r.id}')">Hapus</button>`;
+  const empty = `<div class="text-center py-12 sub col-span-full">${pjF == 'buka' ? 'Tidak ada alat yang sedang dipinjam.' : 'Belum ada data.'}${W && pjF == 'buka' ? '<br>Klik <b>+ Pinjam</b> untuk mencatat peminjaman.' : ''}</div>`;
+  $('#tb').innerHTML = rs.length ? rs.map(r => `<tr><td><b>${esc(r.nama)}</b>${r.nomor ? `<div class="sub" style="font-size:11px">${esc(r.nomor)}</div>` : ''}</td><td>${esc(r.peminjam)}</td><td>${esc(r.ulp)}</td><td>${esc(r.keperluan)}</td><td style="white-space:nowrap">${dmy(String(r.tgl_pinjam).slice(0, 10))}</td><td style="white-space:nowrap">${r.rencana_kembali ? dmy(String(r.rencana_kembali).slice(0, 10)) : '-'}</td><td>${pjStat(r)}</td><td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="8">${empty}</td></tr>`;
+  $('#mc').innerHTML = rs.length ? rs.map(r => `<div class="card p-4"><div class="flex justify-between items-start gap-2"><div class="font-semibold" style="word-break:break-word">${esc(r.nama)}${r.nomor ? ` <span class="sub">· ${esc(r.nomor)}</span>` : ''}</div>${pjStat(r)}</div>
+    <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 text-sm"><div><div class="sub" style="font-size:11px">Peminjam</div>${esc(r.peminjam)}</div><div><div class="sub" style="font-size:11px">ULP</div>${esc(r.ulp) || '-'}</div><div><div class="sub" style="font-size:11px">Tanggal pinjam</div>${dmy(String(r.tgl_pinjam).slice(0, 10))}</div><div><div class="sub" style="font-size:11px">Rencana kembali</div>${r.rencana_kembali ? dmy(String(r.rencana_kembali).slice(0, 10)) : '-'}</div>${r.keperluan ? `<div style="grid-column:1/-1"><div class="sub" style="font-size:11px">Keperluan</div>${esc(r.keperluan)}</div>` : ''}</div><div class="mt-3">${acts(r)}</div></div>`).join('') : empty;
+}
+function pinjam() {
+  const W = canW('Pinjam'), A = D.Pinjam || [], n = { buka: A.filter(r => !r.tgl_kembali).length, telat: A.filter(pjLate).length, kembali: A.filter(r => r.tgl_kembali).length, semua: A.length };
+  $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Peminjaman Alat</h1><p id="cnt" class="sub"></p></div>${W ? `<div class="hidden md:flex"><button class="btn btn-pri" onclick="pjForm()">${ic('plus', 18)} Pinjam</button></div>` : ''}</div>
+  <div class="flex gap-2 mb-3 overflow-x-auto pb-1">${[['buka', 'Sedang dipinjam'], ['telat', 'Terlambat ⚠'], ['kembali', 'Sudah kembali'], ['semua', 'Semua']].map(([v, l]) => `<button onclick="pjF='${v}';view()" class="seg-b ${pjF == v ? 'on' : ''}">${l} (${n[v]})</button>`).join('')}</div>
+  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(q)}" oninput="q=this.value;pjTb()" placeholder="Cari alat, peminjam, ULP..." class="inp pl"></div></div>
+  <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>Alat</th><th>Peminjam</th><th>ULP</th><th>Keperluan</th><th>Tgl pinjam</th><th>Rencana kembali</th><th>Status</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>`;
+  pjTb();
+}
+function pjPick() { const x = (D.Aset || []).find(y => y.id == $('#pja').value); if (!x) return; $('#pjn').value = x.nama || ''; $('#pjo').value = x.nomor || ''; }
+function pjForm(id) {
+  const r = id ? { ...(D.Pinjam || []).find(x => x.id == id) } : { tgl_pinjam: TODAY }, AS = (D.Aset || []).slice().sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  const nm = [...new Set((D.Pinjam || []).map(x => x.peminjam).concat((D.Personel || []).filter(p => p.aktif != 'TIDAK AKTIF').map(p => String(p.nama || '').trim())).filter(Boolean))].sort();
+  const ul = [...new Set((D.Pinjam || []).map(x => x.ulp).concat((D.Ambil || []).map(x => x.ulp)).filter(Boolean))];
+  const f = (i, l, v, t, ex) => `<div><label class="lbl">${l}</label><input id="${i}" class="inp" type="${t || 'text'}" value="${esc(v)}" ${ex || ''}></div>`;
+  $('#mb').innerHTML = `<h2 class="h2 mb-4">${id ? 'Ubah' : 'Catat'} peminjaman</h2><div class="grid gap-3">
+    <div><label class="lbl">Pilih dari Kendaraan &amp; Alat</label><select id="pja" class="inp" onchange="pjPick()"><option value="">— ketik manual —</option>${AS.map(x => { const o = pjOpenOf(x.id), busy = o && o.id != id; return `<option value="${esc(x.id)}" ${r.aset_id == x.id ? 'selected' : ''} ${busy ? 'disabled' : ''}>${esc(x.nama)}${x.nomor ? ' · ' + esc(x.nomor) : ''}${busy ? ' (dipinjam ' + esc(o.peminjam) + ')' : ''}</option>`; }).join('')}</select></div>
+    <div class="grid grid-cols-2 gap-3">${f('pjn', 'Nama alat', r.nama)}${f('pjo', 'Plat / No. seri', r.nomor)}</div>
+    <div class="grid grid-cols-2 gap-3">${f('pjp', 'Peminjam', r.peminjam, 'text', 'list="pjpl"')}${f('pju', 'ULP', r.ulp, 'text', 'list="pjul"')}</div>
+    <datalist id="pjpl">${nm.map(x => `<option value="${esc(x)}">`).join('')}</datalist><datalist id="pjul">${ul.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
+    ${f('pjk', 'Keperluan', r.keperluan, 'text', 'placeholder="Contoh: pemangkasan pohon di penyulang X"')}
+    <div class="grid grid-cols-2 gap-3">${f('pjt', 'Tanggal pinjam', String(r.tgl_pinjam || '').slice(0, 10), 'date')}${f('pjr', 'Rencana kembali', String(r.rencana_kembali || '').slice(0, 10), 'date')}</div>
+    ${f('pjc', 'Catatan', r.catatan)}</div>
+  <p class="sub mt-2">Kalau rencana kembali lewat dan belum dikembalikan, muncul tanda merah di sini dan di Beranda.</p>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="pjSave('${id || ''}')">Simpan</button></div>`;
+  openM();
+}
+async function pjSave(id) {
+  const g = i => $('#' + i).value.trim();
+  if (!g('pjn')) return toast('Nama alat wajib diisi', 1); if (!g('pjp')) return toast('Isi nama peminjam', 1);
+  $('#sv').textContent = 'Menyimpan...';
+  try { await api({ a: 'save', t: 'Pinjam', d: { ...(id ? { id } : {}), aset_id: g('pja'), nama: g('pjn'), nomor: g('pjo'), peminjam: g('pjp'), ulp: g('pju'), keperluan: g('pjk'), tgl_pinjam: g('pjt'), rencana_kembali: g('pjr'), catatan: g('pjc') } }); await load('Pinjam'); closeM(); view(); toast('Tersimpan'); }
+  catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
+}
+function pjBack(id) {
+  const r = (D.Pinjam || []).find(x => x.id == id); if (!r) return;
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Kembalikan alat</h2><p class="sub mb-3">${esc(r.nama)} · dipinjam ${esc(r.peminjam)} sejak ${dmy(String(r.tgl_pinjam).slice(0, 10))}</p><div class="grid gap-3">
+    <div><label class="lbl">Tanggal kembali</label><input id="pbt" type="date" class="inp" value="${TODAY}"></div>
+    <div><label class="lbl">Kondisi saat kembali</label><select id="pbk" class="inp"><option>Baik</option><option>Perlu servis</option><option>Rusak</option></select></div>
+    <div><label class="lbl">Catatan</label><input id="pbc" class="inp" value="${esc(r.catatan)}"></div></div>
+  ${r.aset_id ? '<p class="sub mt-2">Kalau kondisinya Perlu servis atau Rusak, kondisi di menu Kendaraan &amp; Alat ikut diperbarui.</p>' : ''}
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="pjBackGo('${id}')">Simpan pengembalian</button></div>`;
+  openM();
+}
+async function pjBackGo(id) {
+  $('#sv').textContent = 'Menyimpan...';
+  try { const r = await api({ a: 'kembali', t: 'Pinjam', id, tgl_kembali: $('#pbt').value, kondisi: $('#pbk').value, catatan: $('#pbc').value }); await Promise.all([load('Pinjam'), r.aset ? load('Aset') : 0]); closeM(); view(); toast('Alat tercatat sudah kembali' + (r.aset ? ' · kondisi aset diperbarui' : '')); }
+  catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan pengembalian'; }
+}
+async function pjUndo(id) { if (!confirm('Batalkan pengembalian? Status kembali menjadi DIPINJAM.')) return; try { await api({ a: 'kembali', t: 'Pinjam', id, batal: 1 }); await load('Pinjam'); view(); toast('Pengembalian dibatalkan'); } catch (e) { toast(e.message, 1); } }
+async function pjDel(id) { const r = (D.Pinjam || []).find(x => x.id == id); if (!r || !confirm('Hapus catatan peminjaman ' + r.nama + ' oleh ' + r.peminjam + '?')) return; try { await api({ a: 'del', t: 'Pinjam', id }); await load('Pinjam'); view(); toast('Dihapus'); } catch (e) { toast(e.message, 1); } }
+
+/* ---------- Dokumen ala Drive: pilih banyak, pindah, ganti nama, pratinjau ---------- */
+const dCk = r => cur == 'Dokumen' && canW('Dokumen') ? `<td><input type="checkbox" data-did="${esc(r.id)}" ${dSel.has(r.id) ? 'checked' : ''} onchange="dTog('${r.id}',this.checked)" aria-label="Pilih"></td>` : '';
+function dBar() {
+  const e = $('#dsb'); if (!e) return; const n = dSel.size, al = $('#dall');
+  if (al) { al.checked = n > 0 && n == pvL.length; al.indeterminate = n > 0 && n < pvL.length; }
+  e.innerHTML = n ? `<div class="card p-3 mb-3 flex items-center gap-2 flex-wrap" style="position:sticky;top:8px;z-index:20;border:2px solid var(--brand)"><b>${n} file dipilih</b>${n < pvL.length ? `<button class="act" style="margin:0" onclick="dAll(1)">Pilih semua (${pvL.length})</button>` : ''}<span style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">${loc != 'PERSONEL' ? `<button class="btn btn-pri" onclick="dMove()">📂 Pindahkan</button>` : ''}<button class="btn" style="color:var(--bad)" onclick="dDelM()">🗑 Hapus</button><button class="btn" onclick="dAll(0)">Batal</button></span></div>` : '';
+}
+function dTog(id, on) {
+  if (on) dSel.add(id); else dSel.delete(id);
+  document.querySelectorAll('[data-did="' + id + '"]').forEach(x => { if (x.type == 'checkbox') x.checked = on; else { x.classList.toggle('sel', on); const c = x.querySelector('input'); if (c) c.checked = on; } });
+  dBar();
+}
+function dAll(on) { dSel = new Set(on ? pvL : []); tb(); }
+async function dDelM() {
+  const ids = [...dSel]; if (!ids.length) return;
+  if (!confirm('Hapus ' + ids.length + ' file?\nFile di Drive ikut dipindah ke Sampah (bisa dipulihkan 30 hari).')) return;
+  try { const r = await api({ a: 'delm', t: 'Dokumen', ids }); dSel.clear(); await load('Dokumen'); view(); toast(r.ok + ' file dihapus'); } catch (e) { toast(e.message, 1); }
+}
+function dMove(ids) {
+  mvIds = ids || [...dSel]; if (!mvIds.length) return;
+  if (!mvLoc || !myLoks().includes(mvLoc)) mvLoc = myLoks().includes(loc) ? loc : myLoks()[0]; mvSub = '';
+  dMoveRender(); openM('560px');
+}
+function dMoveRender() {
+  const L = (D.Subfolder || []).filter(x => x.lokasi == mvLoc).sort((a, b) => String(a.nama).localeCompare(String(b.nama)));
+  const here = x => mvLoc == loc && nkeyP(x.nama) == nkeyP(dsub);
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Pindahkan ${mvIds.length} file</h2><p class="sub mb-3">Pilih lokasi, lalu folder tujuan. File di Google Drive ikut dipindah.</p>
+  <div class="flex flex-wrap gap-2 mb-3">${myLoks().filter(l => l != 'PERSONEL').map(l => `<button class="seg-b ${mvLoc == l ? 'on' : ''}" onclick="mvLoc='${l}';mvSub='';dMoveRender()">${l}</button>`).join('')}</div>
+  <div class="card p-2" style="max-height:46vh;overflow:auto">${L.length ? L.map(x => { const dp = String(x.nama).split('/').length - 1, on = nkeyP(mvSub) == nkeyP(x.nama); return `<button class="mi" data-n="${esc(x.nama)}" ${here(x) ? 'disabled style="opacity:.45;padding-left:' + (10 + dp * 18) + 'px"' : `style="padding-left:${10 + dp * 18}px;${on ? 'background:var(--soft);font-weight:700;color:var(--brand)' : ''}"`} onclick="mvSub=this.dataset.n;dMoveRender()">${on ? '✅' : '📁'} ${esc(subLeaf(x.nama))}${here(x) ? ' <span class="sub">(folder ini)</span>' : ''}</button>`; }).join('') : `<p class="sub p-3">Belum ada folder di ${esc(mvLoc)}. Buat dulu di halaman Dokumen.</p>`}</div>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" ${mvSub ? '' : 'disabled style="opacity:.5"'} onclick="dMoveGo()">Pindahkan${mvSub ? ' ke ' + esc(subLeaf(mvSub)) : ''}</button></div>`;
+}
+async function dMoveGo() {
+  if (!mvSub) return; $('#sv').textContent = 'Memindahkan...'; $('#sv').disabled = true;
+  try {
+    const r = await api({ a: 'mv', t: 'Dokumen', ids: mvIds, lokasi: mvLoc, sub: mvSub });
+    mvIds.forEach(i => dSel.delete(i)); await load('Dokumen'); closeM(); view();
+    const g = (r.hasil || []).filter(x => !x.ok);
+    toast(r.ok + ' file dipindah ke ' + r.lokasi + ' › ' + subShow(r.sub)); if (g.length) toast(g.length + ' file gagal: ' + g[0].error, 1);
+  } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Pindahkan'; $('#sv').disabled = false; }
+}
+function dRen(id) {
+  const d = (D.Dokumen || []).find(x => x.id == id); if (!d) return;
+  $('#mb').innerHTML = `<h2 class="h2 mb-3">Ganti nama file</h2><label class="lbl">Nama file</label><input id="dnm" class="inp" maxlength="150" value="${esc(d.nama_file)}" onkeydown="if(event.key=='Enter')dRenGo('${id}')">
+  <p class="sub mt-2">Ekstensi (.jpg, .pdf, dll.) dipertahankan kalau tidak ditulis. Nama di Google Drive ikut berubah.</p>
+  <div class="flex gap-2 mt-4"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="dRenGo('${id}')">Simpan</button></div>`;
+  openM(); const i = $('#dnm'); i.focus(); const k = i.value.lastIndexOf('.'); i.setSelectionRange(0, k > 0 ? k : i.value.length);
+}
+async function dRenGo(id) {
+  const nama = $('#dnm').value.trim(); if (!nama) return toast('Nama file tidak boleh kosong', 1);
+  $('#sv').textContent = 'Menyimpan...';
+  try { const r = await api({ a: 'ren', t: 'Dokumen', id, nama }); await load('Dokumen'); closeM(); view(); toast('Nama diganti: ' + r.nama + (r.drive ? '' : ' (nama di Drive tidak bisa diubah otomatis)')); } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
+}
+function subRen(id) {
+  const x = (D.Subfolder || []).find(y => y.id == id); if (!x) return;
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Ganti nama folder</h2><p class="sub mb-3">${esc(x.lokasi)} › ${esc(subShow(x.nama))}. Isi dan sub-foldernya tetap di dalam.</p><label class="lbl">Nama baru</label><input id="fnm" class="inp" maxlength="40" value="${esc(subLeaf(x.nama))}" onkeydown="if(event.key=='Enter')subRenGo('${id}')">
+  <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="subRenGo('${id}')">Simpan</button></div>`;
+  openM(); $('#fnm').select();
+}
+async function subRenGo(id) {
+  const x = (D.Subfolder || []).find(y => y.id == id), nama = $('#fnm').value.trim(); if (!x || !nama) return toast('Isi nama folder', 1);
+  $('#sv').textContent = 'Menyimpan...';
+  try {
+    const r = await api({ a: 'ren', t: 'Subfolder', id, nama }), k = String(x.nama).split('/').length;
+    if (loc == x.lokasi && inSub(dsub, x.nama)) dsub = r.nama.split('/').concat(dsub.split('/').slice(k)).join('/');
+    await Promise.all([load('Subfolder'), load('Dokumen')]); closeM(); view(); toast('Folder diganti nama jadi ' + subLeaf(r.nama));
+  } catch (e) { toast(e.message, 1); $('#sv').textContent = 'Simpan'; }
+}
+function pv(id) { // pratinjau foto / PDF / dokumen tanpa pindah tab
+  const d = (D.Dokumen || []).find(x => x.id == id); if (!d) return true;
+  const f = fid(d.link), i = pvL.indexOf(id);
+  if (!f) return true; // bukan file Drive: buka biasa
+  const body = d.tipe == 'FOTO' ? `<img src="https://drive.google.com/thumbnail?id=${f}&sz=w1600" alt="" style="max-width:100%;max-height:74vh;margin:auto;display:block;border-radius:10px">`
+    : `<iframe src="https://drive.google.com/file/d/${f}/preview" style="width:100%;height:74vh;border:0;border-radius:10px;background:var(--soft)" allow="autoplay"></iframe>`;
+  $('#mb').innerHTML = `<div class="flex items-center gap-2 mb-3 flex-wrap"><div class="flex-1 min-w-0"><div class="font-semibold truncate">${esc(d.nama_file)}</div><div class="sub" style="font-size:12px">${esc(lokOf(d))}${d.sub ? ' › ' + esc(subShow(d.sub)) : ''} · ${esc(d.tanggal)}${d.pengunggah ? ' · ' + esc(d.pengunggah) : ''}${i >= 0 ? ' · ' + (i + 1) + '/' + pvL.length : ''}</div></div>
+    ${i > 0 ? `<button class="btn" data-pv="p" onclick="pv('${pvL[i - 1]}')" aria-label="Sebelumnya">◀</button>` : ''}${i >= 0 && i < pvL.length - 1 ? `<button class="btn" data-pv="n" onclick="pv('${pvL[i + 1]}')" aria-label="Berikutnya">▶</button>` : ''}<a class="btn" href="${esc(d.link)}" target="_blank">Buka di Drive</a><button class="btn" data-pv="x" onclick="closeM()" aria-label="Tutup">✕</button></div>${body}`;
+  openM('min(1100px,96vw)'); return false;
+}
+
+/* ---------- antrean upload: file yang gagal karena sinyal disimpan di HP lalu dikirim ulang otomatis ---------- */
+let qBusy = 0;
+const QDB = () => new Promise((res, rej) => { if (!window.indexedDB) return rej(new Error('IndexedDB tidak tersedia')); const r = indexedDB.open('andika-q', 1); r.onupgradeneeded = () => r.result.createObjectStore('q', { keyPath: 'k', autoIncrement: true }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function qAll() { try { const db = await QDB(); return await new Promise((res, rej) => { const r = db.transaction('q').objectStore('q').getAll(); r.onsuccess = () => res((r.result || []).filter(x => x.u == (S && S.nama))); r.onerror = () => rej(r.error); }); } catch (e) { return []; } }
+async function qTx(fn) { const db = await QDB(); return new Promise((res, rej) => { const tx = db.transaction('q', 'readwrite'); fn(tx.objectStore('q')); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); }); }
+async function qAdd(base, files) { await qTx(st => files.forEach(f => st.add({ u: S.nama, t: Date.now(), base, f: { name: f.name, mime: f.mime, data: f.data, sub: f.sub } }))); }
+async function qPill() {
+  const n = (await qAll()).length; let e = $('#qpill');
+  if (!n) { if (e) e.remove(); return; }
+  if (!e) { e = document.createElement('div'); e.id = 'qpill'; e.onclick = () => qFlush(1); document.body.appendChild(e); }
+  e.textContent = (qBusy ? '⬆ Mengirim ' : '⏳ ') + n + ' file menunggu sinyal' + (qBusy ? '...' : ' · ketuk untuk kirim');
+}
+async function qFlush(manual) {
+  if (qBusy || upBusy || !S || !S.token) return;
+  qBusy = 1; // dikunci sebelum await apa pun, supaya dua pemicu bersamaan tidak mengirim file yang sama dua kali
+  let ok = 0, stop = false; const gagal = [];
+  try {
+    const all = await qAll();
+    if (!all.length) return;
+    if (!navigator.onLine) { if (manual) toast('Masih offline. File dikirim otomatis saat sinyal kembali.', 1); return; }
+    qPill();
+    const by = {}; all.forEach(x => { const k = JSON.stringify(x.base); (by[k] = by[k] || []).push(x); });
+    for (const k of Object.keys(by)) {
+      const L = by[k], groups = []; let g = [], sz = 0;
+      L.forEach(x => { if (g.length && (sz + x.f.data.length > 5e6 || g.length >= 10)) { groups.push(g); g = []; sz = 0; } g.push(x); sz += x.f.data.length; }); if (g.length) groups.push(g);
+      for (const gr of groups) {
+        try {
+          const r = await api({ a: 'upn', ...gr[0].base, files: gr.map(x => x.f) }), done = [];
+          (r.hasil || []).forEach((h, i) => { if (gr[i]) { done.push(gr[i].k); if (h.ok) ok++; else gagal.push(h.name + ': ' + h.error); } });
+          if (done.length) await qTx(st => done.forEach(k2 => st.delete(k2)));
+        } catch (e) { stop = true; if (!e.net && manual) toast(e.message, 1); break; }
+      }
+      if (stop) break;
+    }
+  } finally { qBusy = 0; if (!ok && !gagal.length) qPill(); }
+  if (ok) { try { await load('Dokumen'); } catch (e) {} if (cur == 'Dokumen' || cur == 'Dashboard') view(); toast(ok + ' file dari antrean berhasil terkirim ✓'); }
+  if (gagal.length) toast(gagal.length + ' file antrean ditolak server: ' + gagal.slice(0, 2).join(' | '), 1);
+  qPill();
+}
+
 /* ---------- catatan admin / notepad (hanya admin) ---------- */
 async function catatan() {
   if (!canSee('Catatan')) return;
@@ -1471,7 +1701,7 @@ async function ccopy(id) { const r = D.Catatan.find(x => x.id == id); try { awai
 /* ---------- laporan bulanan (satu file Excel, beberapa sheet) ---------- */
 function laporanForm() {
   const now = TODAY.slice(0, 7);
-  $('#mb').innerHTML = `<h2 class="h2 mb-1">Laporan bulanan</h2><p class="sub mb-4">Satu file Excel berisi ringkasan, tugas, dokumen, berkas${hasPers() ? ', personel' : ''}${S.tagihan ? ', tracker tagihan' : ''}${canSee('Stok') ? ', stok' : ''} untuk bulan yang dipilih. Isinya hanya data yang boleh Anda lihat.</p>
+  $('#mb').innerHTML = `<h2 class="h2 mb-1">Laporan bulanan</h2><p class="sub mb-4">Satu file Excel berisi ringkasan, tugas, dokumen, berkas${hasPers() ? ', personel' : ''}${S.tagihan ? ', tracker tagihan' : ''}${canSee('Stok') ? ', stok' : ''}${canSee('Ambil') ? ', pengambilan barang' : ''}${canSee('Pinjam') ? ', peminjaman alat' : ''} untuk bulan yang dipilih. Isinya hanya data yang boleh Anda lihat.</p>
   <label class="lbl">Bulan</label><input id="lbl" type="month" class="inp" value="${now}" max="${now}">
   <div class="flex gap-2 mt-5"><button class="btn flex-1 justify-center" onclick="closeM()">Batal</button><button id="sv" class="btn btn-pri flex-1 justify-center" onclick="laporan()">Download</button></div>`;
   openM();
@@ -1480,7 +1710,7 @@ async function laporan() {
   const ym = $('#lbl').value;
   if (!/^\d{4}-\d{2}$/.test(ym)) return toast('Pilih bulan dulu', 1);
   $('#sv').textContent = 'Mengambil data terbaru...';
-  try { await Promise.all(['Tugas', 'Dokumen'].concat(canSee('Stok') ? ['Stok'] : [], hasPers() ? ['Personel', 'Berkas'] : [], S.tagihan ? ['Tracker'] : []).map(load)); }
+  try { await Promise.all(['Tugas', 'Dokumen'].concat(canSee('Stok') ? ['Stok'] : [], hasPers() ? ['Personel', 'Berkas'] : [], S.tagihan ? ['Tracker'] : [], canSee('Ambil') ? ['Ambil'] : [], canSee('Pinjam') ? ['Pinjam'] : []).map(load)); }
   catch (e) { toast('Gagal mengambil data: ' + e.message, 1); $('#sv').textContent = 'Download'; return; }
   const U = v => String(v ?? '').toUpperCase(), S_ = v => String(v ?? ''), inM = d => String(d || '').slice(0, 7) == ym, bln = BLN[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
   const tg = (D.Tugas || []).filter(r => inM(r.tenggat) || (r.status != 'Selesai' && r.tenggat && String(r.tenggat).slice(0, 7) < ym));
@@ -1498,6 +1728,11 @@ async function laporan() {
   }
   if (S.tagihan) { const A = D.Tracker || []; sec('TRACKER TAGIHAN', [['Jumlah periode', A.length], ['Total nilai (Rp)', A.reduce((x, r) => x + (Number(r.nilai) || 0), 0).toLocaleString('id-ID')]]); }
   if (canSee('Stok')) sec('STOK', [['Jumlah barang', (D.Stok || []).length], ['Stok menipis (5 atau kurang)', (D.Stok || []).filter(r => r.stok !== '' && Number(r.stok) <= 5).length]]);
+  const AB = (D.Ambil || []).filter(r => inM(r.tanggal)).sort((a, b) => S_(a.tanggal).localeCompare(S_(b.tanggal)));
+  const PJ = (D.Pinjam || []).filter(r => inM(r.tgl_pinjam) || inM(r.tgl_kembali) || (!r.tgl_kembali && S_(r.tgl_pinjam).slice(0, 7) < ym)).sort((a, b) => S_(a.tgl_pinjam).localeCompare(S_(b.tgl_pinjam)));
+  const grp = (L, kf) => { const m = {}; L.forEach(r => { const k = kf(r); m[k] = m[k] || { n: 0, j: 0 }; m[k].n++; m[k].j += Number(r.jumlah) || 0; }); return Object.keys(m).sort().map(k => [k, m[k]]); };
+  if (canSee('Ambil')) sec('PENGAMBILAN BARANG', [['Catatan pengambilan bulan ini', AB.length], ['Tanpa bukti dokumen', AB.filter(r => !abLinks(r).length).length]].concat(grp(AB, r => U(r.ulp) || 'TANPA ULP').map(([k, v]) => ['  - ' + k, v.n + ' kali'])));
+  if (canSee('Pinjam')) sec('PEMINJAMAN ALAT', [['Dipinjam bulan ini', PJ.filter(r => inM(r.tgl_pinjam)).length], ['Dikembalikan bulan ini', PJ.filter(r => inM(r.tgl_kembali)).length], ['Masih dipinjam (per hari ini)', (D.Pinjam || []).filter(r => !r.tgl_kembali).length], ['Terlambat (per hari ini)', (D.Pinjam || []).filter(pjLate).length]]);
   const sheets = [{ title: 'Ringkasan', rows: sum }];
   sheets.push({ title: 'Tugas', rows: [['NO', 'JUDUL', 'PENANGGUNG JAWAB', 'STATUS', 'TENGGAT', 'FOLDER', 'CATATAN', 'KETERANGAN']].concat(tg.sort((a, b) => S_(a.tenggat).localeCompare(S_(b.tenggat))).map((r, i) => [i + 1, U(r.judul), U(r.penanggung_jawab), U(r.status), dmy(r.tenggat), U(r.lokasi), r.catatan, !inM(r.tenggat) ? 'TERTUNDA' : isLate(r) ? 'TELAT' : ''].map(S_))) });
   sheets.push({ title: 'Dokumen', rows: [['NO', 'NAMA FILE', 'LOKASI', 'TIPE', 'KATEGORI', 'KETERANGAN', 'TANGGAL', 'PENGUNGGAH', 'LINK']].concat(docs.sort((a, b) => S_(a.tanggal).localeCompare(S_(b.tanggal))).map((r, i) => [i + 1, r.nama_file, U(lokOf(r)), r.tipe, r.kategori, r.proyek, dmy(r.tanggal), r.pengunggah, r.link].map(S_))) });
@@ -1508,6 +1743,13 @@ async function laporan() {
   }
   if (S.tagihan) sheets.push({ title: 'Tracker Tagihan', rows: [['NO', 'PERIODE TAGIHAN', 'NILAI', 'POSISI HARI INI', 'TAGIHAN YANG SEDANG BERLANGSUNG', 'TARGET MASUK VIP', 'TELAH DIBAYAR', 'PIC']].concat((D.Tracker || []).map((r, i) => [i + 1, r.periode, r.nilai === '' ? '' : Number(r.nilai).toLocaleString('id-ID'), r.posisi, r.target_senin, dmy(r.target_vip), dmy(r.dibayar), r.pic].map(S_))) });
   if (canSee('Stok')) sheets.push({ title: 'Stok', rows: [['NO', 'NAMA BARANG', 'KATEGORI', 'STOK', 'SATUAN', 'LOKASI', 'CATATAN']].concat((D.Stok || []).map((r, i) => [i + 1, r.nama, r.kategori, r.stok, r.satuan, r.lokasi, r.catatan].map(S_))) });
+  if (canSee('Ambil')) {
+    sheets.push({ title: 'Pengambilan Barang', rows: [['NO', 'TANGGAL', 'NAMA BARANG', 'KATEGORI', 'JUMLAH', 'SATUAN', 'LOKASI', 'DIAMBIL OLEH', 'ULP', 'CATATAN', 'BUKTI', 'DICATAT OLEH']].concat(AB.map((r, i) => [i + 1, dmy(S_(r.tanggal).slice(0, 10)), r.nama, r.kategori, r.jumlah, r.satuan, r.lokasi, U(r.diambil_oleh), U(r.ulp), r.catatan, abLinks(r).join(' '), r.oleh].map(S_))) });
+    const rb = [['REKAP PER BARANG', '', '', ''], ['NAMA BARANG', 'SATUAN', 'JUMLAH DIAMBIL', 'BERAPA KALI']].concat(grp(AB, r => S_(r.nama).trim().toUpperCase() + '' + S_(r.satuan).trim()).map(([k, v]) => [k.split('')[0], k.split('')[1], v.j, v.n].map(S_)));
+    const ru = [['', '', '', ''], ['REKAP PER ULP', '', '', ''], ['ULP', 'JUMLAH BARANG (SEMUA SATUAN)', 'BERAPA KALI', '']].concat(grp(AB, r => U(r.ulp) || 'TANPA ULP').map(([k, v]) => [k, v.j, v.n, ''].map(S_)));
+    sheets.push({ title: 'Rekap Pengambilan', rows: rb.concat(ru) });
+  }
+  if (canSee('Pinjam')) sheets.push({ title: 'Peminjaman Alat', rows: [['NO', 'ALAT', 'PLAT / NO. SERI', 'PEMINJAM', 'ULP', 'KEPERLUAN', 'TGL PINJAM', 'RENCANA KEMBALI', 'TGL KEMBALI', 'KONDISI KEMBALI', 'STATUS']].concat(PJ.map((r, i) => [i + 1, r.nama, r.nomor, U(r.peminjam), U(r.ulp), r.keperluan, dmy(S_(r.tgl_pinjam).slice(0, 10)), r.rencana_kembali ? dmy(S_(r.rencana_kembali).slice(0, 10)) : '', r.tgl_kembali ? dmy(S_(r.tgl_kembali).slice(0, 10)) : '', r.kondisi_kembali, r.tgl_kembali ? 'KEMBALI' : pjLate(r) ? 'TERLAMBAT' : 'DIPINJAM'].map(S_))) });
   xlsxBook(sheets, 'Laporan_Bulanan_' + ym + '.xlsx');
   closeM(); toast('Laporan ' + bln + ' didownload');
 }
@@ -1640,7 +1882,7 @@ async function upload(files, o = {}) { // banyak file sekaligus: dikirim per kel
   files = [...files]; if (!files.length || upBusy) return;
   const p = o.p ?? ($('#pr') ? $('#pr').value.trim() : ''), k = o.k ?? ($('#kt') ? $('#kt').value : 'Foto'), L = o.loc ?? loc;
   const base = { proyek: p, kategori: k, lokasi: L == 'PERSONEL' ? 'PERSONEL' : '', pref: L, dest: o.dest ?? (L == 'PERSONEL' ? '' : L), sub: o.sub ?? (L == 'PERSONEL' ? '' : dsub) };
-  upBusy = 1; const tot = files.length, gagal = []; let ok = 0, n = 0, last = null;
+  upBusy = 1; const tot = files.length, gagal = []; let ok = 0, n = 0, last = null, queued = 0;
   try {
     const ready = [];
     for (const f of files) {
@@ -1653,10 +1895,11 @@ async function upload(files, o = {}) { // banyak file sekaligus: dikirim per kel
     let sent = 0;
     for (const g of groups) {
       upBar('Mengunggah ' + (sent + 1) + '-' + (sent + g.length) + ' dari ' + ready.length + ' file...', 40 + sent / Math.max(1, ready.length) * 60);
+      if (!navigator.onLine) { try { await qAdd(base, g); queued += g.length; } catch (e2) { g.forEach(x => gagal.push(x.name + ': offline')); } sent += g.length; continue; }
       try {
         const r = await api({ a: 'upn', ...base, files: g });
         (r.hasil || []).forEach(h => { if (h.ok) { ok++; last = h; } else gagal.push(h.name + ': ' + h.error); });
-      } catch (e) { g.forEach(x => gagal.push(x.name + ': ' + e.message)); }
+      } catch (e) { if (e.net) { try { await qAdd(base, g); queued += g.length; } catch (e2) { g.forEach(x => gagal.push(x.name + ': ' + e.message)); } } else g.forEach(x => gagal.push(x.name + ': ' + e.message)); }
       sent += g.length;
     }
   } finally { upBusy = 0; upBar(null); }
@@ -1665,6 +1908,7 @@ async function upload(files, o = {}) { // banyak file sekaligus: dikirim per kel
   view();
   if (ok) toast(ok + ' file tersimpan' + (o.stay ? (o.note || '') : last ? ' di ' + last.lokasi + (last.sub ? ' › ' + subShow(last.sub) : '') : ''));
   if (gagal.length) toast(gagal.length + ' file gagal: ' + gagal.slice(0, 3).join(' | '), 1);
+  if (queued) { toast(queued + ' file disimpan di HP. Akan dikirim otomatis saat sinyal kembali.'); qPill(); }
 }
 function camSheet(keep) {
   if (!keep) {
@@ -1683,7 +1927,7 @@ function camSheet(keep) {
 async function cam(files) { if (!files.length || !camLoc || !camSub) return; closeM(); await upload(files, { prefix: subLeaf(camSub), loc: camLoc, dest: camLoc, sub: camSub, p: '', k: 'Foto' }); }
 
 /* ---------- global ---------- */
-document.addEventListener('keydown', e => { if (e.key == 'Escape') { closeSoft(); $('#gsr').classList.add('hidden'); } });
+document.addEventListener('keydown', e => { if (!$('#modal').classList.contains('hidden') && $('#mb [data-pv]') && (e.key == 'ArrowLeft' || e.key == 'ArrowRight')) { const b = $('#mb [data-pv=' + (e.key == 'ArrowLeft' ? 'p' : 'n') + ']'); if (b) b.click(); return; } if (e.key == 'Escape') { closeSoft(); $('#gsr').classList.add('hidden'); } });
 document.addEventListener('click', e => {
   if (!e.target.closest('#gsr,#gsi')) $('#gsr').classList.add('hidden');
   if (!e.target.closest('#um,#ub')) $('#um').classList.add('hidden');
