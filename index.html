@@ -1350,7 +1350,7 @@ function abTb() {
   const W = canW('Ambil'), k = abQ.toLowerCase();
   const rs = (D.Ambil || []).filter(r => JSON.stringify(r).toLowerCase().includes(k)).sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal)));
   const bukti = r => { const L = abLinks(r), N = String(r.dok_nama || '').split('\n'); return L.length ? L.map((u, i) => `<a class="act" style="margin:0 4px 4px 0;display:inline-block" href="${esc(u)}" target="_blank" title="${esc(N[i] || '')}">📎 ${i + 1}</a>`).join('') : '<span class="chip c-warn">BELUM ADA</span>'; };
-  const acts = r => W ? `<button class="act" onclick="ambilForm('${r.id}')">Ubah</button><button class="act bad" onclick="abDel('${r.id}')">Hapus</button>` : '';
+  const acts = r => `<button class="act" onclick="abCetak('${r.id}')">🖨 Cetak</button>` + (W ? `<button class="act" onclick="ambilForm('${r.id}')">Ubah</button><button class="act bad" onclick="abDel('${r.id}')">Hapus</button>` : '');
   $('#cnt').textContent = rs.length + ' data';
   const empty = `<div class="text-center py-12 sub col-span-full">Belum ada pengambilan.<br>${W ? 'Klik <b>+ Tambah</b> untuk mencatat barang yang diambil.' : ''}</div>`;
   $('#tb').innerHTML = rs.length ? rs.map(r => `<tr><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td><b>${esc(r.jumlah)}</b></td><td>${esc(r.satuan)}</td><td>${esc(r.lokasi)}</td><td>${esc(r.catatan)}</td><td>${esc(r.diambil_oleh)}</td><td>${esc(r.ulp)}</td><td style="white-space:nowrap">${dmy(r.tanggal)}</td><td>${bukti(r)}</td><td style="text-align:right;white-space:nowrap">${acts(r)}</td></tr>`).join('') : `<tr><td colspan="11">${empty}</td></tr>`;
@@ -1360,7 +1360,7 @@ function abTb() {
 function ambil() {
   const W = canW('Ambil');
   $('#v').innerHTML = `<div class="flex items-center justify-between gap-3 mb-4"><div><h1 class="h1">Pengambilan Barang</h1><p id="cnt" class="sub"></p></div>${W ? `<div class="hidden md:flex"><button class="btn btn-pri" onclick="ambilForm()">${ic('plus', 18)} Tambah</button></div>` : ''}</div>
-  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(abQ)}" oninput="abQ=this.value;abTb()" placeholder="Cari di Pengambilan Barang..." class="inp pl"></div></div>
+  <div class="flex flex-wrap gap-2 mb-3"><div class="relative flex-1" style="min-width:180px"><span class="sicon">${ic('search', 18)}</span><input id="s" value="${esc(abQ)}" oninput="abQ=this.value;abTb()" placeholder="Cari di Pengambilan Barang..." class="inp pl"></div><button class="btn" onclick="abCetak('')">🖨 Form kosong</button></div>
   <div class="hidden md:block card overflow-x-auto"><table class="tbl"><thead><tr><th>Nama barang</th><th>Kategori</th><th>Jumlah</th><th>Satuan</th><th>Lokasi</th><th>Catatan</th><th>Diambil oleh</th><th>ULP</th><th>Tanggal diambil</th><th>Bukti dokumen</th><th></th></tr></thead><tbody id="tb"></tbody></table></div><div id="mc" class="md:hidden grid gap-3"></div>`;
   abTb();
 }
@@ -1413,6 +1413,28 @@ async function abDel(id) {
   try { const x = await api({ a: 'del', t: 'Ambil', id, pulihkan: pulihkan ? 1 : 0 }); await Promise.all([load('Ambil'), x.pulih ? load('Stok') : 0]); view(); toast('Dihapus' + (x.pulih ? ' · stok +' + x.pulih : '')); } catch (e) { toast(e.message, 1); }
 }
 
+/* form cetak: Berita Acara Pengambilan Barang (dari satu catatan, atau form kosong untuk diisi tangan) */
+function abCetak(id) {
+  const r = id ? (D.Ambil || []).find(x => x.id == id) : null; if (id && !r) return;
+  const w = window.open('', '_blank'); if (!w) return toast('Izinkan pop-up untuk mencetak', 1);
+  const dot = (v, n) => v ? esc(v) : '.'.repeat(n || 40), ln = (k, v, n) => `<tr><td class="k">${k}</td><td class="c">:</td><td>${dot(v, n)}</td></tr>`;
+  const N = r ? 1 : 8, rows = [];
+  for (let i = 0; i < N; i++) rows.push(r ? `<tr><td class="ct">1</td><td>${esc(r.nama)}</td><td>${esc(r.kategori)}</td><td class="ct">${esc(r.jumlah)}</td><td class="ct">${esc(r.satuan)}</td><td>${esc(r.catatan)}</td></tr>` : `<tr><td class="ct">${i + 1}</td><td></td><td></td><td></td><td></td><td></td></tr>`);
+  const tgl = r ? tglId(String(r.tanggal).slice(0, 10)) : '', nb = r ? abLinks(r).length : 0;
+  w.document.write(`<!doctype html><meta charset="utf-8"><title>Berita Acara Pengambilan Barang</title><style>@page{size:A4;margin:18mm}body{margin:0}${LCSS}.paper{border:0;padding:0;border-radius:0}
+    .ba table.f{border-collapse:collapse;width:100%;margin:6px 0 14px}.ba table.f td{padding:2px 0;vertical-align:top}.ba td.k{width:150px}.ba td.c{width:14px}
+    .ba table.t{border-collapse:collapse;width:100%;margin:8px 0 18px}.ba table.t th,.ba table.t td{border:1px solid #000;padding:6px 8px;font-size:11pt;height:26px}.ba table.t th{background:#eee}.ba .ct{text-align:center}
+    .ba .sg{display:flex;justify-content:space-between;text-align:center;margin-top:24px}.ba .sg div{width:30%}.ba .sg .sp{height:76px}.ba .ft{margin-top:22px;font-size:9pt;color:#444}</style>
+    <div class="paper ba"><div class="kop"><img src="${LOGO.full}" alt=""><div><b>PT. ANDIKA ENERGINDO</b><br><small>Zona 2 Pringsewu</small></div></div>
+    <div class="lt">BERITA ACARA PENGAMBILAN BARANG</div><div class="ln">Nomor : ${'.'.repeat(30)}</div>
+    <p>Pada hari ini, tanggal ${r ? esc(tgl) : '.'.repeat(30)}, telah dilakukan pengambilan barang dengan data sebagai berikut:</p>
+    <table class="f">${ln('Diambil oleh', r && r.diambil_oleh, 45)}${ln('ULP', r && r.ulp, 45)}${ln('Lokasi barang', r && r.lokasi, 45)}</table>
+    <table class="t"><thead><tr><th style="width:36px">No</th><th>Nama Barang</th><th style="width:90px">Kategori</th><th style="width:60px">Jumlah</th><th style="width:60px">Satuan</th><th style="width:130px">Keterangan</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+    <p>Demikian berita acara ini dibuat dengan sebenarnya untuk dipergunakan sebagaimana mestinya.</p>
+    <div class="sg"><div>Yang menyerahkan,<div class="sp"></div>( ${r && r.oleh ? esc(r.oleh) : '.'.repeat(24)} )</div><div>Yang menerima,<div class="sp"></div>( ${r && r.diambil_oleh ? esc(r.diambil_oleh) : '.'.repeat(24)} )</div><div>Mengetahui,<div class="sp"></div>( ${'.'.repeat(24)} )</div></div>
+    ${r ? `<div class="ft">Ref. sistem: ${esc(String(r.id).toUpperCase())}${nb ? ' · Lampiran: ' + nb + ' dokumen bukti pengambilan' : ''} · Dicetak ${TODAY}</div>` : ''}</div>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 400);
+}
 /* ---------- catatan admin / notepad (hanya admin) ---------- */
 async function catatan() {
   if (!canSee('Catatan')) return;
